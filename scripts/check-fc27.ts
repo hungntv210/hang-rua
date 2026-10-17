@@ -145,6 +145,17 @@ const youthNames = career.youthIds.map((id) => names.nameOf(byId.get(id)!));
 check("học viện không có tên 'exact'", youthNames.every((n) => n.source !== "exact"), youthNames.map((n) => n.name).join(" | "));
 const ghost = { ...byId.get(212198)!, id: 999_999, birthDay: 1, firstNameId: 65_000, lastNameId: 65_001, commonNameId: 0 };
 check("không ra tên → #id", names.nameOf(ghost).name === "#999999", names.nameOf(ghost).name);
+{
+  const dcIds = Object.keys(ref.dcNames ?? {}).map(Number);
+  check("ref.json có bảng tên bneD (nameid ≥ 46000)", dcIds.length > 1000 && dcIds.every((id) => id >= 46_000), String(dcIds.length));
+  const [a, b] = dcIds;
+  const both = names.nameOf({ ...ghost, firstNameId: a, lastNameId: b });
+  check("đủ tên/họ từ bneD → tên chính xác", both.name === `${ref.dcNames![a]} ${ref.dcNames![b]}` && both.source === "squads", JSON.stringify(both));
+  const half = names.nameOf({ ...ghost, firstNameId: a });
+  check("thiếu họ → #id, không hiện nửa tên", half.name === "#999999" && half.source === null, JSON.stringify(half));
+  const only = names.nameOf({ ...ghost, firstNameId: 65_535, lastNameId: b });
+  check("không có tên (65535) + có họ → chỉ họ", only.name === ref.dcNames![b], JSON.stringify(only));
+}
 const lineup = toLineup(career);
 check("toLineup: 11 ô, sơ đồ 4-2-3-1", lineup?.slots.length === 11 && lineup?.formationName === "4-2-3-1");
 const views = toSavePlayers(career, names, ref.nations);
@@ -235,8 +246,16 @@ for (const path of extras) {
   {
     const nm = Fc27Names.fromRef(ref, fc26Names, c.players, new Map(c.newgenNames));
     const pById = new Map(c.players.map((p) => [p.id, p]));
-    const unnamed = c.youthIds.filter((id) => nm.nameOf(pById.get(id)!).source !== "newgen");
-    check(`${label}: mọi cầu thủ học viện có tên thật từ save`, unnamed.length === 0, unnamed.join(","));
+    // Save không phải lúc nào cũng lưu chữ tên cho mọi người (Arsenal: 460031) — chỉ đòi
+    // người CÓ bản ghi chữ thì phải dùng nó.
+    const plainIds = new Set(c.newgenNames.map(([id]) => id));
+    const unnamed = c.youthIds.filter((id) => plainIds.has(id) && nm.nameOf(pById.get(id)!).source !== "newgen");
+    check(`${label}: học viện có chữ tên trong save thì dùng tên đó`, unnamed.length === 0, unnamed.join(","));
+    const half = c.players.map((p) => nm.nameOf(p).name).filter((n) => n.includes("?"));
+    check(`${label}: không còn tên nửa vời "?"`, half.length === 0, half.slice(0, 5).join(" | "));
+    const src = new Map<string, number>();
+    for (const p of c.players) { const k = String(nm.nameOf(p).source); src.set(k, (src.get(k) ?? 0) + 1); }
+    console.log(`      nguồn tên: ${JSON.stringify(Object.fromEntries(src))}`);
   }
   check(`${label}: POT ≥ OVR mọi cầu thủ`, c.players.every((p) => p.potential >= p.overall));
   check(`${label}: chỉ nam`, c.players.every((p) => p.gender !== 1));

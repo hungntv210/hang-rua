@@ -18,9 +18,8 @@ interface Props {
   players: SavePlayer[];
   jerseyOf?: Map<number, number>;
   extra?: ExtraColumn[];
-  /** Ô đá chính, để đánh dấu. */
-  starterIds?: Set<number>;
   empty: string;
+  /** "none" = bảng dài hết cỡ, không cuộn dọc bên trong. */
   maxHeight?: string;
 }
 
@@ -30,13 +29,13 @@ interface Props {
  * Tách khỏi bảng FC26 vì nghĩa khác: CLB ở đây là CLB hiện tại, POT là dynamic
  * potential, không có cột "giá trị ước tính".
  */
-export function Fc27Table({ players, jerseyOf, extra = [], starterIds, empty, maxHeight = "28rem" }: Props) {
+export function Fc27Table({ players, jerseyOf, extra = [], empty, maxHeight = "28rem" }: Props) {
   if (players.length === 0) {
     return <p className="rounded-md border-2 border-dashed border-ink/40 px-3 py-4 text-xs text-ink-mute">{empty}</p>;
   }
   return (
     <div className="overflow-auto rounded-xl border-2 border-ink bg-white" style={{ maxHeight }}>
-      <table className="w-full min-w-[560px] border-collapse text-left">
+      <table className={`w-full border-collapse text-left ${extra.length > 0 ? "min-w-[560px]" : "min-w-[420px]"}`}>
         <thead>
           <tr className="sticky top-0 z-10 bg-sky text-ink">
             {jerseyOf ? <th scope="col" className="th-cell text-center">Số</th> : null}
@@ -64,11 +63,6 @@ export function Fc27Table({ players, jerseyOf, extra = [], starterIds, empty, ma
                 <span className={`text-[13px] ${p.nameSource === "database" || p.nameSource === "newgen" ? "text-ink" : "text-ink-soft"}`}>
                   {p.name}
                 </span>
-                {starterIds?.has(p.playerId) ? (
-                  <span className="ml-1.5 rounded-md bg-royal-100 px-1 tabular-nums text-[9px] uppercase tracking-wide text-royal">
-                    XI
-                  </span>
-                ) : null}
                 {p.nation ? <span className="ml-2 tabular-nums text-[10px] text-ink-mute">{p.nation}</span> : null}
                 </span>
                 </span>

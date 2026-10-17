@@ -170,8 +170,9 @@ export function buildCareer(raw: Uint8Array, blob: Uint8Array, options: ReadOpti
     }
 
     try {
-      career.youthIds = readYouth(blob, tables, s);
-      if (career.youthIds.some((id) => !players.has(id))) warn("youth", "Có cầu thủ học viện không tìm thấy trong bảng cầu thủ.");
+      // Bảng học viện giữ cả ô trống trỏ tới một ID giữ chỗ không có trong bảng
+      // cầu thủ (save Arsenal: 7 dòng cùng một ID) — không phải cầu thủ, bỏ lặng lẽ.
+      career.youthIds = [...new Set(readYouth(blob, tables, s))].filter((id) => players.has(id));
       career.newgenNames = [...assignNames(readNameRecords(blob), career.youthIds)];
     } catch (e) {
       errors.youth = message(e);
@@ -244,12 +245,12 @@ function readLineup(blob: Uint8Array, tables: DbTable[], s: Fc27Schema, teamId: 
 }
 
 /**
- * Tên sơ đồ, theo thứ tự tin cậy:
+ * Tên sơ đồ — chỉ tra các dòng sơ đồ CHUNG của game (đội thô 0), vì dòng của
+ * từng đội mang tên cũ không đáng tin:
  *
- *  1. Toạ độ khớp đúng MỘT tên trong bảng formations của save.
- *  2. Toạ độ khớp nhiều tên — có thật: "4-3-3" và "4-2-3-1" dùng cùng 11 toạ độ và
- *     cùng mã vị trí — thì team sheet mang `fullNameId`, khoá tên của game. Tên là
- *     tên chiếm đa số (≥ 90%) trong các dòng bảng có cùng `fullNameId`.
+ *  1. Team sheet có `fullNameId` (khoá tên của game) → tên dòng chung cùng mã.
+ *     Cần vì "4-3-3" và "4-2-3-1" có thể trùng cả 11 toạ độ lẫn mã vị trí.
+ *  2. Không có mã → toạ độ khớp đúng MỘT tên dòng chung.
  *
  * Không chắc thì `null`; không đoán.
  */
@@ -258,21 +259,19 @@ function formationName(
 ): string | null {
   const f = tableReader(blob, tables, s.formations.table);
   const key = shapeKey(xs, ys);
+  const hasTeam = f.has(s.formations.team);
+  const byId = new Set<string>();
   const byCoords = new Set<string>();
-  const byId = new Map<string, number>();
-  const hasId = fullNameId !== null && f.has(s.formations.fullNameId);
   for (let i = 0; i < f.table.nValid; i += 1) {
+    if (hasTeam && f.int(i, s.formations.team) !== 0) continue;
     const name = f.str(i, s.formations.name);
+    if (fullNameId !== null && f.has(s.formations.fullNameId) && f.int(i, s.formations.fullNameId) === fullNameId) byId.add(name);
     const rx = s.offsetX.map((c) => readFloat(blob, f.table, i, f.field(c)));
     const ry = s.offsetY.map((c) => readFloat(blob, f.table, i, f.field(c)));
     if (shapeKey(rx, ry) === key) byCoords.add(name);
-    if (hasId && f.int(i, s.formations.fullNameId) === fullNameId) byId.set(name, (byId.get(name) ?? 0) + 1);
   }
-  if (byCoords.size === 1) return [...byCoords][0];
-  // Chỉ xét tên đã khớp toạ độ; đa số tính trên toàn bảng theo mã tên.
-  const total = [...byId.values()].reduce((a, n) => a + n, 0);
-  const top = [...byId].filter(([n]) => byCoords.has(n)).sort((a, b) => b[1] - a[1])[0];
-  return top && total > 0 && top[1] / total >= 0.9 ? top[0] : null;
+  if (byId.size === 1) return [...byId][0];
+  return byId.size === 0 && byCoords.size === 1 ? [...byCoords][0] : null;
 }
 
 function readYouth(blob: Uint8Array, tables: DbTable[], s: Fc27Schema): number[] {

@@ -47,6 +47,8 @@ interface Props {
   players: SavePlayer[];
   /** Số áo — chỉ có khi người dùng nạp bản export career. */
   jerseyOf?: Map<number, number>;
+  /** Bề ngang tối đa (px). */
+  maxWidth?: number;
 }
 
 /**
@@ -60,7 +62,7 @@ const PITCH_GRASS =
 /** Nhãn cầu thủ nghiêng nhẹ 1° xen kẽ — sticker dán tay, không xếp thẳng hàng máy. */
 const TILT = ["-rotate-1", "rotate-0", "rotate-1"] as const;
 
-export function Pitch({ lineup, players, jerseyOf }: Props) {
+export function Pitch({ lineup, players, jerseyOf, maxWidth = 520 }: Props) {
   /**
    * Ô đang mở bảng cùng vị trí.
    *
@@ -96,7 +98,7 @@ export function Pitch({ lineup, players, jerseyOf }: Props) {
   return (
     /* Giới hạn bề ngang: sân tỉ lệ 3/4 mà kéo hết khung nội dung thì cao gần
        1000px trên desktop và đẩy mọi thứ khác ra khỏi màn hình. */
-    <div className="relative mx-auto aspect-[3/5] w-full max-w-[520px] sm:aspect-[3/4]">
+    <div className="relative mx-auto aspect-[3/5] w-full sm:aspect-[3/4]" style={{ maxWidth }}>
       {/*
        * Sân CAO hơn trên điện thoại, và đây là số đo chứ không phải sở thích.
        *

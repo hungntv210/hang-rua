@@ -38,7 +38,17 @@ export const FC27 = {
   },
   links: { table: "RrqT", playerId: f("ykFq", -1), teamId: f("mCXg", -1), jersey: f("JFiY", 1) },
   teams: { table: "lyxL", teamId: f("mCXg", -1), name: f("AUsv") },
-  formations: { table: "mDGw", name: f("LGsF"), fullNameId: f("nFPu") },
+  formations: {
+    table: "mDGw",
+    name: f("LGsF"),
+    fullNameId: f("nFPu"),
+    /**
+     * Thô 0 = sơ đồ chung của game, mỗi dòng một `fullNameId` riêng → tên chuẩn.
+     * Dòng của từng đội mang tên cũ không đáng tin (save Arsenal: dòng tên
+     * "4-2-3-1" nhưng mã và toạ độ là 4-3-3).
+     */
+    team: f("mCXg"),
+  },
   teamsheets: {
     table: "zdMM",
     teamId: f("mCXg", -1),

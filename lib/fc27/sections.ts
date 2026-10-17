@@ -68,13 +68,26 @@ export function readLoans(blob: Uint8Array, index: Map<string, number>): LoanRec
   if (blob[at] !== 1 || u32(blob, at + 1) !== 4 || name !== tag) {
     throw new Error(`Khối ${tag} sai định dạng.`);
   }
-  // 16 byte header sau tag; u32 cuối header là số mục.
-  const count = u32(blob, at + 9 + 12);
+  // Sau tag: 6 byte cố định, rồi danh sách phụ `01 [u32 k]` gồm k mục 11 byte
+  // `01 u32 01 u32 ff` (chưa rõ nghĩa, bỏ qua; có save k = 0, save Arsenal k = 1), rồi `01 [u32 số mục]`.
+  const bad = (where: string) => new Error(`Khối ${tag} sai định dạng ở ${where}.`);
+  let o = at + 9 + 6;
+  if (blob[o] !== 1) throw bad("danh sách phụ");
+  const extra = u32(blob, o + 1);
+  o += 5;
+  for (let i = 0; i < extra; i += 1, o += 11) {
+    if (o + 11 > blob.length || blob[o] !== 1 || blob[o + 5] !== 1 || blob[o + 10] !== 0xff) throw bad(`mục phụ ${i + 1}`);
+  }
+  if (blob[o] !== 1) throw bad("số mục");
+  const count = u32(blob, o + 1);
+  o += 5;
   const out: LoanRecord[] = [];
-  let o = at + 9 + 16;
   for (let i = 0; i < count; i += 1, o += LOAN_RECORD) {
-    if (o + LOAN_RECORD > blob.length || blob[o] !== 1 || blob[o + 9] !== 1 || blob[o + 19] !== 0xff) {
-      throw new Error(`Khối ${tag} sai định dạng ở mục ${i + 1}.`);
+    // 6 byte cuối `[cờ] u32 [cờ]`: mặc định `00 0 ff`; mượn có phí mua (save
+    // Arsenal) mang `ff <phí> 00|ff`. Chưa dùng, chỉ kiểm cờ là 00/ff.
+    const flag = (b: number) => b === 0 || b === 0xff;
+    if (o + LOAN_RECORD > blob.length || blob[o] !== 1 || blob[o + 9] !== 1 || !flag(blob[o + 14]) || !flag(blob[o + 19])) {
+      throw bad(`mục ${i + 1}`);
     }
     out.push({ playerId: u32(blob, o + 1), ownerTeamId: u32(blob, o + 5), until: iso(u32(blob, o + 10)) });
   }
