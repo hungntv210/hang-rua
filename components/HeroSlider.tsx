@@ -4,7 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { buttonClass } from "@/components/ui/Button";
+import { buttonClass, type ButtonVariant } from "@/components/ui/Button";
+import { Scute } from "@/components/Scute";
 import { Sticker } from "@/components/ui/Sticker";
 import { stepIndex } from "@/lib/slider";
 
@@ -16,8 +17,9 @@ export interface HeroSlide {
   href: string;
   cta: string;
   tone: "navy" | "royal" | "aqua";
-  /** Hình minh hoạ bên phải: viên capsule, quả bóng, hoặc mascot. */
-  art: "capsule" | "ball" | "mascot";
+  ctaVariant?: ButtonVariant;
+  /** Hình minh hoạ sản phẩm thật bên phải hero. */
+  art: "pitch" | "schedule";
 }
 
 const TONE_CLASS: Record<HeroSlide["tone"], string> = {
@@ -28,54 +30,101 @@ const TONE_CLASS: Record<HeroSlide["tone"], string> = {
 
 const AUTOPLAY_MS = 6000;
 
-/** Viên capsule gacha: nửa trên salmon, nửa dưới trắng, vạch ghép đen. */
-function Capsule() {
+/** Minh hoạ mini Save Reader FC 27: sơ đồ 4-3-3 và Coach Rùa. */
+function PitchPreview() {
   return (
-    <span aria-hidden className="relative block h-28 w-28 rotate-12 sm:h-52 sm:w-52">
-      <span className="absolute inset-0 overflow-hidden rounded-full border-4 border-ink shadow-pop">
-        <span className="pop-halftone absolute inset-x-0 top-0 h-1/2 bg-salmon" />
-        <span className="absolute inset-x-0 bottom-0 h-1/2 bg-white" />
-        <span className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 bg-ink" />
-      </span>
-      <span className="absolute left-[22%] top-[18%] h-5 w-8 -rotate-12 rounded-full bg-white/80" />
-    </span>
+    <div className="w-full max-w-[290px] rounded-2xl border-2 border-ink bg-ice p-3 text-ink shadow-pop-sm">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="font-display text-xs font-extrabold text-ink">Sơ đồ 4-3-3 · FC 27</span>
+        <span className="rounded-full border border-ink bg-salmon-100 px-2 py-0.5 text-xs font-bold text-ink">
+          Minh hoạ
+        </span>
+      </div>
+      <div
+        className="space-y-2 rounded-xl border-2 border-ink bg-[#2B7A4B] p-2.5 text-center font-sans text-xs font-extrabold tabular-nums"
+        style={{
+          backgroundImage:
+            "repeating-linear-gradient(0deg, rgba(246,251,254,0.08) 0px, rgba(246,251,254,0.08) 18px, transparent 18px, transparent 36px)",
+        }}
+      >
+        <div className="flex justify-around gap-1">
+          <span className="rounded-lg border-2 border-ink bg-pos-fw px-2 py-0.5 text-ice shadow-pop-sm">LW 86</span>
+          <span className="rounded-lg border-2 border-ink bg-pos-fw px-2 py-0.5 text-ice shadow-pop-sm">ST 88</span>
+          <span className="rounded-lg border-2 border-ink bg-pos-fw px-2 py-0.5 text-ice shadow-pop-sm">RW 85</span>
+        </div>
+        <div className="flex justify-around gap-1">
+          <span className="rounded-lg border-2 border-ink bg-pos-mf px-2 py-0.5 text-ink shadow-pop-sm">CM 84</span>
+          <span className="rounded-lg border-2 border-ink bg-pos-mf px-2 py-0.5 text-ink shadow-pop-sm">CDM 86</span>
+          <span className="rounded-lg border-2 border-ink bg-pos-mf px-2 py-0.5 text-ink shadow-pop-sm">CM 83</span>
+        </div>
+        <div className="flex justify-center">
+          <span className="rounded-lg border-2 border-ink bg-pos-gk px-2.5 py-0.5 text-ink shadow-pop-sm">GK · 89 POT</span>
+        </div>
+      </div>
+      <div className="mt-2 flex items-center gap-2 text-xs font-semibold text-ink-soft">
+        <Image
+          src="/brand/mascot-coach.webp"
+          alt=""
+          width={36}
+          height={36}
+          className="h-9 w-9 shrink-0 object-contain"
+        />
+        <span>Web Worker · 0 byte rời máy</span>
+      </div>
+    </div>
   );
 }
 
-/** Quả bóng vẽ tay: tròn trắng, ngũ giác đen ở giữa, năm nét toả ra. */
-function Ball() {
+/** Minh hoạ mini Lịch thi đấu 6 giải + tiến độ vảy mai Mẫu 2. */
+function SchedulePreview() {
   return (
-    <svg aria-hidden viewBox="0 0 100 100" className="h-28 w-28 -rotate-6 drop-shadow-[4px_4px_0_#0A1428] sm:h-52 sm:w-52">
-      <circle cx="50" cy="50" r="46" fill="#fff" stroke="#0A1428" strokeWidth="4" />
-      <polygon points="50,33 66,45 60,64 40,64 34,45" fill="#0A1428" />
-      <g stroke="#0A1428" strokeWidth="4" strokeLinecap="round">
-        <path d="M50 33 L50 8" />
-        <path d="M66 45 L89 37" />
-        <path d="M60 64 L74 85" />
-        <path d="M40 64 L26 85" />
-        <path d="M34 45 L11 37" />
-      </g>
-    </svg>
+    <div className="w-full max-w-[290px] rounded-2xl border-2 border-ink bg-ice p-3 text-ink shadow-pop-sm">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="font-display text-xs font-extrabold text-ink">Vòng đấu · 6 giải</span>
+        <span className="rounded-full border border-ink bg-sky-100 px-2 py-0.5 text-xs font-bold text-ink">
+          Minh hoạ
+        </span>
+      </div>
+      <div className="mb-2 flex items-center gap-1.5 rounded-xl border border-ink/25 bg-white px-2.5 py-1.5">
+        <Scute state="played" size={16} />
+        <Scute state="played" size={16} />
+        <Scute state="current" size={16} />
+        <Scute state="upcoming" size={16} />
+        <Scute state="upcoming" size={16} />
+        <span className="ml-1 text-xs font-semibold text-ink-soft">Vảy mai tiến độ</span>
+      </div>
+      <div className="space-y-1.5 text-xs font-bold text-ink">
+        <div className="flex items-center justify-between rounded-xl border-2 border-ink bg-white px-2.5 py-1.5">
+          <span>Ngoại hạng · Vòng 28</span>
+          <span className="font-sans text-royal">6 giải</span>
+        </div>
+        <div className="flex items-center justify-between rounded-xl border-2 border-ink bg-white px-2.5 py-1.5">
+          <span>Mỗi giải · Lọc nhanh CLB</span>
+          <span className="font-sans text-royal">→</span>
+        </div>
+      </div>
+      <div className="mt-2 flex items-center gap-2 text-xs font-semibold text-ink-soft">
+        <Image
+          src="/brand/mascot-referee.webp"
+          alt=""
+          width={36}
+          height={36}
+          className="h-9 w-9 shrink-0 object-contain"
+        />
+        <span>C1 · Ngoại hạng · La Liga · +3</span>
+      </div>
+    </div>
   );
 }
 
-function Mascot() {
-  return (
-    <span className="block h-28 w-28 rotate-3 overflow-hidden rounded-full border-4 border-ink bg-sky shadow-pop sm:h-52 sm:w-52">
-      <Image src="/brand/kame-mascot.webp" alt="Kame, linh vật rùa của Hang Rùa" width={416} height={416} sizes="208px" className="h-full w-full object-cover" />
-    </span>
-  );
-}
-
-const ART = { capsule: Capsule, ball: Ball, mascot: Mascot } as const;
+const ART = { pitch: PitchPreview, schedule: SchedulePreview } as const;
 
 /**
  * Banner trang chủ: track CSS scroll-snap (vuốt được trên điện thoại mà không
- * cần thư viện), chấm điều hướng, tự chạy 6 giây.
+ * cần thư viện), chấm điều hướng gắn gọn đáy khung, tự chạy 6 giây.
  *
  * Tự chạy DỪNG khi: rê chuột hoặc focus vào banner, người dùng bấm Tạm dừng,
- * hoặc máy bật giảm chuyển động. Điều kiện cuối đọc `matchMedia` trong effect
- * (chỉ đổi state, không đổi cây DOM) để server và client render giống nhau.
+ * hoặc máy bật giảm chuyển động.
  */
 export function HeroSlider({ slides }: { slides: readonly HeroSlide[] }) {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -97,16 +146,13 @@ export function HeroSlider({ slides }: { slides: readonly HeroSlide[] }) {
     (i: number) => {
       const track = trackRef.current;
       if (!track) return;
-      // Đặt chỉ số ngay, không chờ sự kiện `scroll`: sự kiện đó gắn với khung
-      // hình, và đo được là không tới khi trang không được vẽ — chấm điều
-      // hướng khi ấy kẹt ở slide cũ dù track đã cuộn.
+      // Đặt chỉ số ngay, không chờ sự kiện `scroll` gắn với khung hình.
       setIndex(i);
       track.scrollTo({ left: i * track.clientWidth, behavior: reduce ? "auto" : "smooth" });
     },
     [reduce],
   );
 
-  // Chỉ số lấy từ vị trí cuộn thật, nên vuốt tay cũng cập nhật chấm.
   const onScroll = () => {
     const track = trackRef.current;
     if (!track || track.clientWidth === 0) return;
@@ -140,68 +186,77 @@ export function HeroSlider({ slides }: { slides: readonly HeroSlide[] }) {
       onKeyDown={onKeyDown}
       className="relative"
     >
-      <div
-        ref={trackRef}
-        onScroll={onScroll}
-        className="flex snap-x snap-mandatory overflow-x-auto rounded-3xl border-4 border-ink shadow-pop [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {slides.map((slide, i) => {
-          const Art = ART[slide.art];
-          return (
-            <article
-              key={slide.id}
-              aria-roledescription="slide"
-              aria-label={`${i + 1} / ${slides.length}`}
-              aria-hidden={i !== index}
-              className={`pop-halftone relative grid w-full shrink-0 snap-start grid-cols-1 items-center gap-6 px-6 py-8 sm:grid-cols-[1fr_auto] sm:px-12 sm:py-12 ${TONE_CLASS[slide.tone]}`}
-            >
-              <div className="max-w-xl">
-                <Sticker tone="salmon" tilt={-2}>
-                  {slide.kicker}
-                </Sticker>
-                <h2 className="mt-4 font-display text-3xl font-extrabold leading-[1.1] sm:text-5xl" data-audit-label>
-                  {slide.title}
-                </h2>
-                <p className="mt-3 max-w-md text-base leading-relaxed sm:text-lg">{slide.body}</p>
-                <Link href={slide.href} tabIndex={i === index ? 0 : -1} className={`mt-6 ${buttonClass("salmon")}`}>
-                  {slide.cta}
-                </Link>
-              </div>
-              <div className="flex justify-center sm:justify-end">
-                <Art />
-              </div>
-            </article>
-          );
-        })}
-      </div>
-
-      <div className="mt-3 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-0.5">
-          {slides.map((slide, i) => (
-            <button
-              key={slide.id}
-              type="button"
-              aria-label={`Slide ${i + 1}: ${slide.title}`}
-              aria-current={i === index ? "true" : undefined}
-              onClick={() => goTo(i)}
-              className="focus-ring inline-flex h-11 w-11 items-center justify-center rounded-full"
-            >
-              <span
-                className={`block h-3.5 w-3.5 rounded-full border-2 border-ink transition-transform duration-200 ${
-                  i === index ? "scale-125 bg-royal" : "bg-white hover:bg-sky"
-                }`}
-              />
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          aria-pressed={paused}
-          onClick={() => setPaused((p) => !p)}
-          className="focus-ring inline-flex min-h-[44px] items-center rounded-full border-2 border-ink bg-white px-4 py-2 font-display text-xs font-extrabold text-ink shadow-pop-sm hover:bg-sky-100"
+      <div className="overflow-hidden rounded-3xl border-4 border-ink bg-white shadow-pop">
+        <div
+          ref={trackRef}
+          onScroll={onScroll}
+          className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {paused ? "Chạy tiếp" : "Tạm dừng"}
-        </button>
+          {slides.map((slide, i) => {
+            const Art = ART[slide.art];
+            return (
+              <article
+                key={slide.id}
+                aria-roledescription="slide"
+                aria-label={`${i + 1} / ${slides.length}`}
+                aria-hidden={i !== index}
+                className={`pop-halftone relative grid w-full shrink-0 snap-start grid-cols-1 items-center gap-5 px-5 py-5 sm:px-9 sm:py-6 md:grid-cols-[1.2fr_auto] ${TONE_CLASS[slide.tone]}`}
+              >
+                <div className="max-w-xl">
+                  <Sticker tone="salmon" tilt={-2}>
+                    {slide.kicker}
+                  </Sticker>
+                  <h2 className="mt-3 font-display text-2xl font-extrabold leading-[1.1] sm:text-4xl" data-audit-label>
+                    {slide.title}
+                  </h2>
+                  <p className="mt-2.5 max-w-md text-sm leading-relaxed sm:text-base">{slide.body}</p>
+                  <Link
+                    href={slide.href}
+                    tabIndex={i === index ? 0 : -1}
+                    className={`mt-4 ${buttonClass(slide.ctaVariant ?? "salmon")}`}
+                  >
+                    {slide.cta}
+                  </Link>
+                </div>
+                <div className="flex justify-center md:justify-end">
+                  <Art />
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-ink bg-ice px-3 py-1 text-ink">
+          <div className="flex items-center gap-1">
+            {slides.map((slide, i) => (
+              <button
+                key={slide.id}
+                type="button"
+                aria-label={`Slide ${i + 1}: ${slide.title}`}
+                aria-current={i === index ? "true" : undefined}
+                onClick={() => goTo(i)}
+                className="focus-ring inline-flex h-11 w-11 items-center justify-center rounded-full"
+              >
+                <span
+                  className={`block h-3 rounded-full border-2 border-ink transition-[width,background-color] duration-200 ${
+                    i === index ? "w-6 bg-salmon" : "w-3 bg-white hover:bg-sky-100"
+                  }`}
+                />
+              </button>
+            ))}
+            <span className="ml-1 font-sans text-xs font-bold tabular-nums text-ink-soft">
+              {index + 1} / {slides.length}
+            </span>
+          </div>
+          <button
+            type="button"
+            aria-pressed={paused}
+            onClick={() => setPaused((p) => !p)}
+            className="focus-ring inline-flex min-h-[44px] items-center rounded-full border-2 border-ink bg-white px-4 py-1.5 font-display text-xs font-extrabold text-ink shadow-pop-sm hover:bg-sky-100"
+          >
+            {paused ? "Chạy tiếp" : "Tạm dừng"}
+          </button>
+        </div>
       </div>
     </section>
   );
