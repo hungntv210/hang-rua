@@ -34,13 +34,33 @@ const beVietnamPro = Be_Vietnam_Pro({
   display: "swap",
 });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://hang-rua.vercel.app");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
     default: "Hang Rùa",
     template: "%s | Hang Rùa",
   },
   description:
-    "Hang Rùa — nơi tập hợp các mục quan tâm. Bắt đầu với Football: lịch thi đấu, bảng xếp hạng và sơ đồ cúp.",
+    "Hang Rùa — lịch thi đấu 6 giải bóng đá châu Âu, bảng xếp hạng, sơ đồ cúp và Save Reader EA FC 26 / FC 27 ngay trên trình duyệt.",
+  openGraph: {
+    type: "website",
+    locale: "vi_VN",
+    siteName: "Hang Rùa",
+    title: "Hang Rùa",
+    description:
+      "Lịch thi đấu 6 giải bóng đá châu Âu, bảng xếp hạng, sơ đồ cúp và Save Reader EA FC 26 / FC 27.",
+    images: [{ url: "/brand/kame-mascot.webp", alt: "Kame — linh vật Hang Rùa" }],
+  },
+  twitter: {
+    card: "summary",
+    title: "Hang Rùa",
+    description:
+      "Lịch thi đấu 6 giải bóng đá châu Âu, bảng xếp hạng, sơ đồ cúp và Save Reader EA FC 26 / FC 27.",
+  },
 };
 
 export default function RootLayout({

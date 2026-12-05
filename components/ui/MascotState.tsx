@@ -4,7 +4,7 @@ export type MascotKind = "loading" | "empty" | "error";
 
 /** Mỗi trạng thái một dáng: chờ = lắc nhẹ, trống = cúi nhìn xuống, lỗi = nghiêng. */
 const POSE_CLASS: Record<MascotKind, string> = {
-  loading: "animate-wobble",
+  loading: "animate-wobble motion-reduce:animate-none",
   empty: "origin-bottom scale-110 translate-y-1",
   error: "rotate-12",
 };

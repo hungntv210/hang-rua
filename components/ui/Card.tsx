@@ -7,6 +7,7 @@ interface CardProps {
   title: string;
   href?: string;
   size?: "sm" | "lg";
+  headingLevel?: "h2" | "h3";
   children?: React.ReactNode;
   /** Nhãn đặt góc trên phải của đầu thẻ (vd. Sticker NEW). */
   corner?: React.ReactNode;
@@ -16,7 +17,16 @@ interface CardProps {
  * Thẻ hai tầng: đầu pastel đơn sắc có chấm bi + tiêu đề đậm, thân trắng. Có
  * `href` thì cả thẻ là một link và có phản hồi nhấn như nút.
  */
-export function Card({ tone, title, href, size = "sm", children, corner }: CardProps) {
+export function Card({
+  tone,
+  title,
+  href,
+  size = "sm",
+  headingLevel = "h3",
+  children,
+  corner,
+}: CardProps) {
+  const Heading = headingLevel;
   const base =
     "group relative flex h-full flex-col overflow-hidden rounded-2xl border-2 border-ink bg-white shadow-pop";
   const body = (
@@ -26,13 +36,13 @@ export function Card({ tone, title, href, size = "sm", children, corner }: CardP
           size === "lg" ? "min-h-[9rem]" : "min-h-[6rem]"
         }`}
       >
-        <h3 data-audit-label className="font-display text-xl font-extrabold leading-tight text-ink sm:text-2xl">
+        <Heading data-audit-label className="font-display text-xl font-extrabold leading-tight text-ink sm:text-2xl">
           {title}
-        </h3>
+        </Heading>
         {corner ? <span className="absolute right-3 top-3">{corner}</span> : null}
       </div>
       {children ? (
-        <div className="flex-1 border-t-2 border-ink p-4 text-sm leading-relaxed text-ink-soft">
+        <div className={`flex-1 border-t-2 border-ink p-4 text-sm leading-relaxed text-ink-soft ${href ? "group-hover:bg-sky-100/40" : ""}`}>
           {children}
         </div>
       ) : null}
@@ -44,7 +54,7 @@ export function Card({ tone, title, href, size = "sm", children, corner }: CardP
     <Link
       data-audit-box
       href={href}
-      className={`${base} focus-ring transition-transform duration-150 hover:-translate-y-1 active:translate-x-1 active:translate-y-1 active:shadow-pop-press`}
+      className={`${base} focus-ring transition-[background-color,transform] duration-150 active:translate-x-1 active:translate-y-1 active:shadow-pop-press`}
     >
       {body}
     </Link>

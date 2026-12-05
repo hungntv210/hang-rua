@@ -73,6 +73,8 @@ interface Props {
   jerseyOf?: Map<number, number>;
   /** Lương mỗi tuần — cùng nguồn với số áo. Không có thì cột lương ẩn hẳn. */
   wageOf?: Map<number, number>;
+  /** Đội hình hiện tại lấy từ export thật hay gợi ý. */
+  isRealLineup?: boolean;
 }
 
 /** Tiêu đề nhóm cùng màu với avatar của tuyến đó: GK vàng, DF xanh dương, MF xanh lá, FW đỏ. */
@@ -83,7 +85,7 @@ const GROUP_TONE: Record<(typeof GROUP_ORDER)[number], string> = {
   FW: "bg-pos-fw text-ice",
 };
 
-export function SquadList({ squad, starterIds, jerseyOf, wageOf }: Props) {
+export function SquadList({ squad, starterIds, jerseyOf, wageOf, isRealLineup = false }: Props) {
   /*
    * Cột lương ẩn HẲN khi không có dữ liệu, không hiện một cột toàn dấu gạch.
    *
@@ -114,8 +116,8 @@ export function SquadList({ squad, starterIds, jerseyOf, wageOf }: Props) {
               >
                 {GROUP_LABEL[g].vi}
               </h3>
-              <span className="tabular-nums text-[10px] uppercase tracking-[0.14em] text-ink-mute">
-                {GROUP_LABEL[g].en} · {list.length}
+              <span className="text-xs tabular-nums text-ink-mute">
+                {list.length} cầu thủ
               </span>
             </div>
 
@@ -192,8 +194,12 @@ export function SquadList({ squad, starterIds, jerseyOf, wageOf }: Props) {
                                       trái, đây chỉ cần nối hai bên lại với nhau. */}
                                   {starter ? (
                                     <span
-                                      title="Được xếp đá chính trong đội hình gợi ý"
-                                      className="shrink-0 rounded-md bg-royal-100 px-1 tabular-nums text-[9px] uppercase tracking-wide text-royal"
+                                      title={
+                                        isRealLineup
+                                          ? "Được xếp đá chính trong đội hình thật"
+                                          : "Được xếp đá chính trong đội hình gợi ý"
+                                      }
+                                      className="shrink-0 rounded-md bg-royal-100 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-royal"
                                     >
                                       XP
                                     </span>

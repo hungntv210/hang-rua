@@ -22,7 +22,7 @@ export function Tooltip({
     <div
       id={id}
       role="tooltip"
-      className={`animate-tooltip-in rounded-xl border-2 border-ink bg-white p-2 text-ink shadow-pop-sm ${className}`}
+      className={`animate-tooltip-in motion-reduce:animate-none rounded-xl border-2 border-ink bg-white p-2 text-ink shadow-pop-sm ${className}`}
     >
       {children}
     </div>

@@ -65,7 +65,7 @@ export function LeagueFixturesBrowser({
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h2 className="section-title">{competitionName}</h2>
+          <h1 className="section-title">{competitionName}</h1>
           <p className="text-sm text-ink-soft">
             {rounds.length} vòng · {matchCount} trận
             {filtering ? " (đang lọc theo câu lạc bộ)" : ""}
@@ -79,7 +79,7 @@ export function LeagueFixturesBrowser({
               : "Mùa giải này chưa có lịch thi đấu."}
           </Notice>
         ) : (
-          <RoundAccordion rounds={rounds} />
+          <RoundAccordion rounds={rounds} forceExpand={filtering} />
         )}
       </section>
     </div>

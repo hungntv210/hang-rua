@@ -1,5 +1,4 @@
 import { TeamBadge } from "@/components/TeamBadge";
-import { ARSENAL_TEAM_ID } from "@/lib/config";
 import type { StandingRow } from "@/lib/types";
 
 function FormBadges({ form }: { form: string | null }) {
@@ -54,52 +53,50 @@ export function StandingsTable({ rows }: { rows: StandingRow[] }) {
     <div className="plate overflow-x-auto sm:overflow-visible">
       <table className="w-full min-w-[560px] text-sm">
         <thead className="z-[1] bg-sky sm:sticky sm:top-[var(--header-h)]">
-          <tr className="border-b border-ink/15 text-[11px] uppercase tracking-[0.1em] text-ink">
-            <th className="px-3 py-2.5 text-left font-semibold">#</th>
-            <th className="px-3 py-2.5 text-left font-semibold">Đội</th>
-            <th className="px-2 py-2.5 text-center font-semibold" title="Số trận">
+          <tr className="border-b-2 border-ink text-xs font-bold text-ink">
+            <th className="px-3 py-2.5 text-left font-bold first:rounded-tl-[10px]">#</th>
+            <th className="px-3 py-2.5 text-left font-bold">Đội</th>
+            <th className="px-2 py-2.5 text-center font-bold" title="Số trận">
               Trận
             </th>
-            <th className="px-2 py-2.5 text-center font-semibold" title="Thắng">
+            <th className="px-2 py-2.5 text-center font-bold" title="Thắng">
               T
             </th>
-            <th className="px-2 py-2.5 text-center font-semibold" title="Hoà">
+            <th className="px-2 py-2.5 text-center font-bold" title="Hoà">
               H
             </th>
-            <th className="px-2 py-2.5 text-center font-semibold" title="Thua">
+            <th className="px-2 py-2.5 text-center font-bold" title="Thua">
               B
             </th>
             <th
-              className="px-2 py-2.5 text-center font-semibold"
+              className="px-2 py-2.5 text-center font-bold"
               title="Bàn thắng : bàn thua"
             >
               Bàn
             </th>
-            <th className="px-2 py-2.5 text-center font-semibold" title="Hiệu số">
+            <th className="px-2 py-2.5 text-center font-bold" title="Hiệu số">
               HS
             </th>
-            <th className="px-3 py-2.5 text-center font-semibold">Điểm</th>
-            <th className="hidden px-3 py-2.5 text-left font-semibold lg:table-cell">
+            <th className="px-3 py-2.5 text-center font-bold last:rounded-tr-[10px] lg:last:rounded-tr-none">
+              Điểm
+            </th>
+            <th className="hidden px-3 py-2.5 text-left font-bold last:rounded-tr-[10px] lg:table-cell">
               Phong độ
             </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-ink/15">
-          {rows.map((row) => {
-            const isArsenal = row.team.id === ARSENAL_TEAM_ID;
-            return (
-              <tr
-                key={row.team.id}
-                className={`border-l-2 hover:bg-sky-100 ${zoneAccent(row.description)} ${
-                  isArsenal ? "bg-royal-100" : ""
-                }`}
-              >
-                <td className="px-3 py-2.5 tabular-nums text-ink-soft">
-                  {row.rank}
-                </td>
-                <td className="max-w-[220px] px-3 py-2.5">
-                  <TeamBadge team={row.team} size={20} />
-                </td>
+          {rows.map((row) => (
+            <tr
+              key={row.team.id}
+              className={`border-l-2 hover:bg-sky-100 ${zoneAccent(row.description)}`}
+            >
+              <td className="px-3 py-2.5 tabular-nums text-ink-soft">
+                {row.rank}
+              </td>
+              <td className="max-w-[220px] px-3 py-2.5">
+                <TeamBadge team={row.team} size={20} />
+              </td>
                 <td className="px-2 py-2.5 text-center tabular-nums text-ink-soft">
                   {row.all.played}
                 </td>
@@ -125,8 +122,7 @@ export function StandingsTable({ rows }: { rows: StandingRow[] }) {
                   <FormBadges form={row.form} />
                 </td>
               </tr>
-            );
-          })}
+          ))}
         </tbody>
       </table>
     </div>

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Notice } from "@/components/Notice";
 import { PlayerTable } from "@/components/save/PlayerTable";
 import { CareerExportDrop } from "@/components/save/CareerExportDrop";
+import { ResultBoundary } from "@/components/save/ResultBoundary";
 import { SaveDropZone } from "@/components/save/SaveDropZone";
 import { SquadHub } from "@/components/save/SquadHub";
 import { YouthList } from "@/components/save/YouthList";
@@ -57,6 +58,7 @@ export function SaveReaderClient() {
   const [savedName, setSavedName] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const workerRef = useRef<Worker | null>(null);
+  const runRef = useRef(0);
 
   // Tải DB tên ngay khi trang mở, song song với việc người dùng chọn file: 1,5MB
   // tải xong trước cả khi thả xong file, nên bảng không phải chờ thêm nhịp nào.
@@ -240,27 +242,43 @@ export function SaveReaderClient() {
   // component.
   useEffect(() => {
     return () => {
+      runRef.current += 1;
       workerRef.current?.terminate();
       workerRef.current = null;
     };
   }, []);
 
-  const parseOnMainThread = useCallback(async (file: File) => {
+  const parseOnMainThread = useCallback(async (file: File, run: number) => {
     // Đường lui khi không tạo được worker. Chậm và làm khựng tab, nhưng vẫn ra
     // kết quả — thà chậm còn hơn trang chết.
-    const { parseSaveBuffer } = await import("@/lib/save");
+    const [{ parseSaveBuffer }, world] = await Promise.all([
+      import("@/lib/save"),
+      loadFc26World(),
+    ]);
     const buffer = await file.arrayBuffer();
-    const parsed = parseSaveBuffer(buffer, { fileName: file.name });
+    if (runRef.current !== run) return;
+    const parsed = parseSaveBuffer(buffer, {
+      fileName: file.name,
+      shippedIds: world ? world.shippedIds() : undefined,
+      includeTlv: false,
+    });
+    if (runRef.current !== run) return;
     setDoc(parsed);
     setProgress(null);
   }, []);
 
   const handleFile = useCallback(
     (file: File, options?: { persist?: boolean }) => {
+      const run = (runRef.current += 1);
       setDoc(null);
       setError(null);
       setProgress(0);
       setTab("lineup");
+      setPlayers(null);
+      setLineup(null);
+      setClub(null);
+      setExportGate(null);
+      setIconCount(0);
       setLargeFileNotice(
         file.size > FILE_LIMITS.warnBytes
           ? `File ${formatBytes(file.size)} khá lớn — lượt quét có thể mất vài giây và ngốn vài trăm MB RAM của tab.`
@@ -268,12 +286,14 @@ export function SaveReaderClient() {
       );
 
       workerRef.current?.terminate();
+      workerRef.current = null;
 
       let worker: Worker;
       try {
         worker = new Worker(new URL("../../lib/save/parse.worker.ts", import.meta.url));
       } catch {
-        void parseOnMainThread(file).catch((cause: unknown) => {
+        void parseOnMainThread(file, run).catch((cause: unknown) => {
+          if (runRef.current !== run) return;
           setProgress(null);
           setError(
             cause instanceof Error ? cause.message : "Không đọc được file.",
@@ -285,6 +305,10 @@ export function SaveReaderClient() {
       workerRef.current = worker;
 
       worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
+        if (runRef.current !== run) {
+          worker.terminate();
+          return;
+        }
         const message = event.data;
         if (message.kind === "progress") {
           setProgress(message.ratio);
@@ -304,42 +328,29 @@ export function SaveReaderClient() {
       };
 
       worker.onerror = (event) => {
+        worker.terminate();
+        if (runRef.current !== run) return;
         setError(
           event.message ||
             "Worker dừng bất thường. Thử lại, hoặc mở console để xem chi tiết.",
         );
         setProgress(null);
-        worker.terminate();
         workerRef.current = null;
       };
 
-      /*
-       * Gui kem tap id roster goc.
-       *
-       * Worker can no de dinh vi bang hoc vien: bang do chi nhan ra duoc khi
-       * biet ai la cau thu do career sinh ra, ma dieu do song o `lib/fc26`.
-       * `world.json` da duoc tai san tu luc mo trang nen cho o day gan nhu
-       * khong ton thoi gian; hong thi gui undefined va tab Cau thu tre roi ve
-       * cach suy luan cu.
-       */
-      /*
-       * Lưu file lại cho lần sau. Không chặn việc đọc — nhưng CHỜ kết quả để
-       * biết có thật sự lưu được không.
-       *
-       * Bản trước đặt tên file vào trạng thái ngay lập tức, nên ở chế độ ẩn
-       * danh hoặc khi hết dung lượng, trang hiện "Đang giữ … — nằm trên máy
-       * bạn" trong khi chẳng giữ gì. Nói sai về chuyện mình đang giữ file của
-       * người khác thì tệ hơn hẳn việc không giữ được.
-       */
       if (options?.persist !== false) {
         void putSave(file).then((ok) => {
-          if (!ok) return;
+          if (!ok || runRef.current !== run) return;
           setSavedName(file.name);
           setSavedAt(Date.now());
         });
       }
 
       void loadFc26World().then((world) => {
+        if (runRef.current !== run) {
+          worker.terminate();
+          return;
+        }
         worker.postMessage({
           kind: "parse",
           file,
@@ -360,7 +371,7 @@ export function SaveReaderClient() {
   useEffect(() => {
     let alive = true;
     void getSave().then((got) => {
-      if (!alive) return;
+      if (!alive || runRef.current !== 0) return;
       if (!got) {
         setRestoring(false);
         return;
@@ -375,6 +386,24 @@ export function SaveReaderClient() {
     };
     // Chỉ chạy một lần lúc mở trang.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const clear = useCallback(() => {
+    runRef.current += 1;
+    workerRef.current?.terminate();
+    workerRef.current = null;
+    void clearSave();
+    setProgress(null);
+    setError(null);
+    setLargeFileNotice(null);
+    setSavedName(null);
+    setSavedAt(null);
+    setDoc(null);
+    setPlayers(null);
+    setLineup(null);
+    setClub(null);
+    setExportGate(null);
+    setIconCount(0);
   }, []);
 
   return (
@@ -394,12 +423,7 @@ export function SaveReaderClient() {
           <button
             type="button"
             className="tab"
-            onClick={() => {
-              void clearSave();
-              setSavedName(null);
-              setSavedAt(null);
-              setDoc(null);
-            }}
+            onClick={clear}
           >
             Xoá
           </button>
@@ -419,19 +443,21 @@ export function SaveReaderClient() {
       ) : null}
 
       {doc ? (
-        <SaveResult
-          doc={doc}
-          tab={tab}
-          onTab={setTab}
-          players={players}
-          lineup={lineup}
-          iconCount={iconCount}
-          careerExport={careerExport}
-          onCareerExport={setCareerExport}
-          exportGate={exportGate}
-          club={club}
-          youth={youth}
-        />
+        <ResultBoundary resetKey={doc}>
+          <SaveResult
+            doc={doc}
+            tab={tab}
+            onTab={setTab}
+            players={players}
+            lineup={lineup}
+            iconCount={iconCount}
+            careerExport={careerExport}
+            onCareerExport={setCareerExport}
+            exportGate={exportGate}
+            club={club}
+            youth={youth}
+          />
+        </ResultBoundary>
       ) : null}
     </div>
   );
@@ -497,11 +523,11 @@ function SaveResult({
       </div>
 
       {/* Giữ phản hồi tốc độ, bỏ bốn thẻ lớn. */}
-      <p className="tabular-nums text-[10px] uppercase tracking-[0.18em] text-ink-mute">
+      <p className="text-xs tabular-nums text-ink-mute">
         {formatCount(players?.length ?? 0)} cầu thủ · đọc trong {Math.round(doc.meta.parseMs)}ms
       </p>
 
-      <TabPanel tabKey={tab}>
+      <TabPanel tabKey={tab} group="save-reader">
       {tab === "lineup" ? (
         <div className="space-y-4">
           {/* Ô nạp export nằm NGOÀI nhánh điều kiện: trong nhánh thì nó bị gỡ

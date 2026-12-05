@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { NAV_ITEMS, isActive, type NavTone } from "@/lib/nav";
 
@@ -37,15 +37,26 @@ function LogoMark() {
 export function SiteMenu() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+  const firstLinkRef = useRef<HTMLAnchorElement>(null);
+  const wasOpenRef = useRef(false);
 
   // Đóng bảng menu khi đổi trang: nếu không nó che mất nội dung vừa mở.
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
 
-  // Khoá cuộn nền và nghe Esc chỉ khi bảng đang mở.
+  // Khoá cuộn nền, di chuyển focus và nghe Esc chỉ khi bảng đang mở.
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      if (wasOpenRef.current) {
+        wasOpenRef.current = false;
+        menuBtnRef.current?.focus();
+      }
+      return;
+    }
+    wasOpenRef.current = true;
+    firstLinkRef.current?.focus();
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
@@ -88,6 +99,7 @@ export function SiteMenu() {
           <span className="font-display text-xl font-extrabold text-ink">Hang Rùa</span>
         </Link>
         <button
+          ref={menuBtnRef}
           type="button"
           aria-expanded={open}
           aria-controls="site-menu-panel"
@@ -104,19 +116,20 @@ export function SiteMenu() {
             type="button"
             aria-label="Đóng menu"
             onClick={() => setOpen(false)}
-            className="fixed inset-x-0 bottom-0 top-14 cursor-default bg-ink/60"
+            className="fixed inset-x-0 bottom-0 top-[var(--header-h)] cursor-default bg-ink/60"
           />
           <nav
             id="site-menu-panel"
             aria-label="Điều hướng chính"
-            className="animate-pop-in absolute inset-x-0 top-full border-b-4 border-ink"
+            className="animate-pop-in motion-reduce:animate-none absolute inset-x-0 top-full border-b-4 border-ink"
           >
             <ul className="divide-y-4 divide-ink">
-              {NAV_ITEMS.map((item) => {
+              {NAV_ITEMS.map((item, idx) => {
                 const active = isActive(pathname, item);
                 return (
                   <li key={item.id}>
                     <Link
+                      ref={idx === 0 ? firstLinkRef : undefined}
                       href={item.href}
                       aria-current={active ? "page" : undefined}
                       className={`${BLOCK_BASE} ${TONE_CLASS[item.tone]} ${active ? BLOCK_ACTIVE : ""}`}

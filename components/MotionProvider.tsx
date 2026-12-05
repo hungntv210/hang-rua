@@ -1,25 +1,20 @@
 "use client";
 
-import { LazyMotion, domMax } from "framer-motion";
+import { LazyMotion } from "framer-motion";
+
+const loadFeatures = () => import("framer-motion").then((res) => res.domMax);
 
 /**
- * Nạp Framer Motion theo kiểu tách nhỏ.
+ * Nạp Framer Motion theo kiểu tách nhỏ và trì hoãn (async).
  *
- * Import `motion` thẳng sẽ kéo cả gói (~50kB gzip) vào bundle dùng chung. Dự án
- * này vốn chỉ có 87kB First Load JS nên cách đó làm tăng hơn một nửa — quá đắt
- * cho phần hiệu ứng.
- *
- * `LazyMotion` + `domMax` xuống còn ~25kB và vẫn đủ tính năng cần dùng:
- * `domAnimation` rẻ hơn nhưng KHÔNG có layout animation, mà `layoutId` chính là
- * lý do chọn thư viện này (thanh chỉ báo tab trượt giữa các tab). Bỏ nó đi thì
- * không còn lý do gì để không dùng CSS thuần.
- *
- * Kèm theo: mọi component phải dùng `m.div` thay cho `motion.div`. Dùng nhầm
- * `motion` ở bất kỳ đâu sẽ kéo lại cả gói và vô hiệu hoá toàn bộ việc tách nhỏ.
+ * `LazyMotion` với hàm `loadFeatures` giúp trang công cộng như trang chủ hay
+ * Football không phải tải phần runtime `domMax` trong First Load JS ban đầu;
+ * các trang có `TabBar` (`layoutId` / `AnimatePresence`) mới kích hoạt nạp chunk
+ * này. Mọi component con phải dùng `m.*` thay cho `motion.*`.
  */
 export function MotionProvider({ children }: { children: React.ReactNode }) {
   return (
-    <LazyMotion features={domMax} strict>
+    <LazyMotion features={loadFeatures} strict>
       {children}
     </LazyMotion>
   );

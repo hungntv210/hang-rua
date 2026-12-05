@@ -42,15 +42,21 @@ export function RoundAccordionSkeleton({
                 <Bar className="h-3 w-40" />
               </div>
               {roundIndex === 0 ? (
-                <ul className="divide-y divide-ink/20 border-t border-ink/20">
+                <ul className="grid grid-cols-1 divide-y divide-ink/20 border-t-2 border-ink sm:grid-cols-2">
                   {Array.from({ length: rows }).map((_, rowIndex) => (
-                    <li key={rowIndex} className="px-3 py-3 sm:px-4">
-                      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4">
-                        <Bar className="h-4 w-24" />
-                        <Bar className="h-7 w-14" />
-                        <Bar className="ml-auto h-4 w-24" />
+                    <li
+                      key={rowIndex}
+                      className="px-3.5 py-2.5 sm:odd:border-r sm:odd:border-ink/15"
+                    >
+                      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                        <Bar className="h-4 w-20" />
+                        <Bar className="h-6 w-12 rounded-full" />
+                        <Bar className="ml-auto h-4 w-20" />
                       </div>
-                      <Bar className="mt-2 h-3 w-32" />
+                      <div className="mt-2 flex items-center justify-between">
+                        <Bar className="h-3 w-14" />
+                        <Bar className="h-3 w-16" />
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -59,38 +65,6 @@ export function RoundAccordionSkeleton({
           </div>
         ))}
       </div>
-    </div>
-  );
-}
-
-export function FixtureListSkeleton({
-  days = 2,
-  rows = 3,
-}: {
-  days?: number;
-  rows?: number;
-}) {
-  return (
-    <div className="space-y-3">
-      {Array.from({ length: days }).map((_, dayIndex) => (
-        <section key={dayIndex} className="plate">
-          <div className="border-b border-ink/20 px-3 py-2 sm:px-4">
-            <Bar className="h-3 w-32" />
-          </div>
-          <ul className="divide-y divide-ink/20">
-            {Array.from({ length: rows }).map((_, rowIndex) => (
-              <li key={rowIndex} className="px-3 py-3 sm:px-4">
-                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4">
-                  <Bar className="h-4 w-24" />
-                  <Bar className="h-7 w-14" />
-                  <Bar className="ml-auto h-4 w-24" />
-                </div>
-                <Bar className="mt-2 h-3 w-32" />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
     </div>
   );
 }

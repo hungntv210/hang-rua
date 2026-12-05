@@ -1,4 +1,3 @@
-import { ARSENAL_TEAM_ID } from "@/lib/config";
 import type { TeamRef } from "@/lib/types";
 
 interface Props {
@@ -6,11 +5,15 @@ interface Props {
   /** Đảo chiều để đội khách nằm bên phải. */
   align?: "left" | "right";
   size?: number;
+  bold?: boolean;
 }
 
-export function TeamBadge({ team, align = "left", size = 22 }: Props) {
-  const highlight = team.id === ARSENAL_TEAM_ID;
-
+export function TeamBadge({
+  team,
+  align = "left",
+  size = 22,
+  bold = false,
+}: Props) {
   return (
     <span
       className={`flex min-w-0 items-center gap-2 ${
@@ -31,10 +34,7 @@ export function TeamBadge({ team, align = "left", size = 22 }: Props) {
           style={{ width: size, height: size }}
         />
       ) : null}
-      {/* Đội được đánh dấu chỉ đổi ĐỘ ĐẬM, không đổi màu: hàng của nó đã có nền
-          xanh riêng, tô chữ xanh lên nền xanh vừa thừa tín hiệu vừa tụt tương
-          phản xuống 4,27:1 — dưới ngưỡng đọc được. */}
-      <span className={`truncate text-ink ${highlight ? "font-semibold" : ""}`}>
+      <span className={`truncate text-ink ${bold ? "font-semibold" : "font-medium"}`}>
         {team.name}
       </span>
     </span>

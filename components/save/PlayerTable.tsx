@@ -1,8 +1,8 @@
 "use client";
 
-import { Fragment, useDeferredValue, useMemo, useState } from "react";
+import { Fragment, useDeferredValue, useId, useMemo, useState } from "react";
 
-import { Notice } from "@/components/Notice";
+import { StatBadge } from "@/components/save/squad-shared";
 import { OVR_ACCURACY } from "@/lib/save/career/ovr-model";
 import { ATTRIBUTE_GROUPS, ATTRIBUTE_ORDER } from "@/lib/save/career/schema";
 import { GROUP_LABEL, GROUP_ORDER } from "@/lib/fc26/positions";
@@ -12,17 +12,10 @@ import type { SavePlayer } from "@/lib/save/types";
 /** Vị trí trong mảng `attributes`, tra một lần thay vì `indexOf` mỗi ô. */
 const ATTR_INDEX = new Map(ATTRIBUTE_ORDER.map((name, i) => [name, i]));
 
-/**
- * Thang màu cho chỉ số: chỉ đổi ĐỘ SÁNG trong cùng họ xanh, không đổi sắc.
- *
- * Thang nhiều màu (xanh lá → vàng → đỏ) đọc nhanh hơn về mặt trực giác nhưng ở
- * đây thì sai: sắc anh đào đã mang nghĩa "đang diễn ra" ở chỗ khác trong ứng
- * dụng, dùng lại cho "chỉ số cao" sẽ làm nhoè quy ước. Độ sáng tăng dần vẫn quét
- * được bằng mắt mà không mượn nghĩa của màu khác.
- */
+/** Thang màu cho chỉ số thành phần, giữ tương phản >= 4.5:1 trên nền ice. */
 function attrColor(value: number): string {
-  if (value >= 85) return "text-royal";
-  if (value >= 70) return "text-royal";
+  if (value >= 85) return "font-bold text-win";
+  if (value >= 72) return "font-semibold text-royal";
   if (value >= 55) return "text-ink";
   return "text-ink-mute";
 }
@@ -30,24 +23,24 @@ function attrColor(value: number): string {
 /** Bảng 31 chỉ số chi tiết của một cầu thủ — đọc thẳng từ save, không suy đoán. */
 function PlayerDetail({ player }: { player: SavePlayer }) {
   const groups = ATTRIBUTE_GROUPS.filter((g) =>
-    // Bỏ nhóm thủ môn với cầu thủ ngoài sân và ngược lại: hiển thị cả hai chỉ
-    // làm loãng bảng bằng những con số không ai đọc.
     g.group === "Thủ môn" ? player.position === "GK" : player.position !== "GK",
   );
 
   return (
-    <td colSpan={11} className="border-l-2 border-royal bg-ice px-4 py-4">
+    <td colSpan={11} className="border-l-4 border-l-royal bg-ice px-4 py-4">
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {groups.map((g) => (
           <div key={g.group}>
-            <p className="mb-1.5 text-xs uppercase tracking-wide opacity-60">{g.group}</p>
+            <p className="mb-1.5 font-display text-xs font-extrabold text-ink-soft">
+              {g.group}
+            </p>
             <ul className="space-y-0.5">
               {g.items.map(([key, label]) => {
                 const value = player.attributes[ATTR_INDEX.get(key) ?? -1] ?? 0;
                 return (
                   <li key={key} className="flex justify-between gap-4 text-sm">
-                    <span className="opacity-75">{label}</span>
-                    <span className={`font-medium tabular-nums ${attrColor(value)}`}>
+                    <span className="text-ink-soft">{label}</span>
+                    <span className={`tabular-nums ${attrColor(value)}`}>
                       {value || "—"}
                     </span>
                   </li>
@@ -57,23 +50,27 @@ function PlayerDetail({ player }: { player: SavePlayer }) {
           </div>
         ))}
         <div>
-          <p className="mb-1.5 text-xs uppercase tracking-wide opacity-60">Khác</p>
+          <p className="mb-1.5 font-display text-xs font-extrabold text-ink-soft">
+            Khác
+          </p>
           <ul className="space-y-0.5 text-sm">
             <li className="flex justify-between gap-4">
-              <span className="opacity-75">Kỹ năng</span>
-              <span className="tabular-nums">{player.skillMoves ?? "—"} ★</span>
+              <span className="text-ink-soft">Kỹ năng</span>
+              <span className="tabular-nums text-ink">{player.skillMoves ?? "—"} ★</span>
             </li>
             <li className="flex justify-between gap-4">
-              <span className="opacity-75">Chân không thuận</span>
-              <span className="tabular-nums">{player.weakFoot ?? "—"} ★</span>
+              <span className="text-ink-soft">Chân không thuận</span>
+              <span className="tabular-nums text-ink">{player.weakFoot ?? "—"} ★</span>
             </li>
             <li className="flex justify-between gap-4">
-              <span className="opacity-75">Danh tiếng</span>
-              <span className="tabular-nums">{player.internationalReputation ?? "—"} ★</span>
+              <span className="text-ink-soft">Danh tiếng</span>
+              <span className="tabular-nums text-ink">
+                {player.internationalReputation ?? "—"} ★
+              </span>
             </li>
             <li className="flex justify-between gap-4">
-              <span className="opacity-75">playerId</span>
-              <span className="tabular-nums opacity-70">{player.playerId}</span>
+              <span className="text-ink-soft">playerId</span>
+              <span className="tabular-nums text-ink-mute">{player.playerId}</span>
             </li>
           </ul>
         </div>
@@ -92,7 +89,7 @@ const SORTS: { id: SortKey; label: string }[] = [
   { id: "name", label: "Tên" },
 ];
 
-/** Số dòng dựng ra mỗi lần. Bảng có hơn 20.000 cầu thủ nên không thể render hết. */
+/** Số dòng dựng ra mỗi lần. Bảng có hơn 20.000 cầu thủ nên phân trang theo lô. */
 const PAGE = 100;
 
 /** Ô số cho một ngưỡng lọc. Để trống nghĩa là KHÔNG lọc, không phải lọc bằng 0. */
@@ -106,8 +103,8 @@ function NumberFilter({
   onChange: (v: number | null) => void;
 }) {
   return (
-    <label className="flex items-center gap-1.5">
-      <span className="text-ink-mute">{label}</span>
+    <label className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft">
+      <span>{label}</span>
       <input
         type="number"
         inputMode="numeric"
@@ -117,7 +114,7 @@ function NumberFilter({
           const n = Number(raw);
           onChange(raw === "" || !Number.isFinite(n) ? null : n);
         }}
-        className="focus-ring w-16 rounded-md border border-ink/15 bg-ice px-2 py-1 text-sm tabular-nums text-ink"
+        className="focus-ring w-16 rounded-lg border-2 border-ink bg-white px-2 py-1 text-base tabular-nums text-ink sm:text-sm"
       />
     </label>
   );
@@ -146,6 +143,7 @@ export function PlayerTable({
   /** Đội của người chơi — tab Scout loại họ ra, họ đã có tab riêng. */
   excludeIds?: Set<number>;
 }) {
+  const searchId = useId();
   const [criteria, setCriteria] = useState<ScoutCriteria>(EMPTY_CRITERIA);
   const [sort, setSort] = useState<SortKey>("potential");
   const [visible, setVisible] = useState(PAGE);
@@ -158,6 +156,14 @@ export function PlayerTable({
 
   // Lọc chạy trên hơn 20.000 dòng nên bám thẳng vào ô nhập sẽ giật khi gõ.
   const deferredCriteria = useDeferredValue(criteria);
+
+  const poolCount = useMemo(
+    () =>
+      excludeIds
+        ? players.filter((p) => !excludeIds.has(p.playerId)).length
+        : players.length,
+    [players, excludeIds],
+  );
 
   const rows = useMemo(() => {
     const filtered = filterPlayers(players, {
@@ -181,196 +187,234 @@ export function PlayerTable({
 
   return (
     <div className="space-y-4">
-      <Notice title="Bấm vào một dòng để xem đủ 31 chỉ số chi tiết">
-        Toàn bộ chỉ số đọc trực tiếp từ file save của bạn.{" "}
-        <strong>Chỉ cột CS là giá trị tính</strong> — file save không lưu chỉ số tổng,
-        nên trang dựng lại từ 31 chỉ số thành phần, sai số ±1 ở{" "}
-        {(OVR_ACCURACY.withinOne * 100).toFixed(1)}% trường hợp. Tiềm năng, ngày sinh,
-        thể hình, vị trí và quốc tịch thì đọc thẳng, không suy đoán.
-        {" "}
-        <strong>Riêng cột &ldquo;CLB gốc&rdquo; thì không đọc từ save</strong> — file
-        save chưa giải mã được CLB, nên cột này mượn từ dữ liệu công khai của EA đầu
-        mùa. Với cầu thủ đã chuyển nhượng trong career, đó là CLB cũ.
-        {dropped > 0 ? (
-          <>
-            {" "}
-            <strong>Đã bỏ qua {dropped.toLocaleString("vi-VN")} bản ghi</strong> không
-            thuộc phạm vi career nam:{" "}
-            {skipped?.women ? `${skipped.women.toLocaleString("vi-VN")} cầu thủ nữ` : ""}
-            {skipped?.women && skipped?.icons ? " và " : ""}
-            {skipped?.icons
-              ? `${skipped.icons.toLocaleString("vi-VN")} icon/hero Ultimate Team`
-              : ""}
-            . Save chứa toàn bộ roster của game, gồm cả nhánh bóng đá nữ và nội dung
-            Ultimate Team — đó là lý do trước đây có huyền thoại 44 tuổi chỉ số 91
-            đứng đầu bảng.
-          </>
-        ) : null}
-        {unnamed > 0 ? (
-          <>
-            {" "}
-            <strong>{unnamed.toLocaleString("vi-VN")} cầu thủ chưa có tên</strong> — họ
-            không có trong cơ sở dữ liệu công khai (chủ yếu là đội trẻ và đội dự bị,
-            nhóm không trang thống kê nào liệt kê) và file save cũng không lưu tên
-            của họ. Chỉ số của họ vẫn đọc được đầy đủ.
-          </>
-        ) : null}
-      </Notice>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <input
-          type="search"
-          value={criteria.query}
-          onChange={(e) => set("query", e.target.value)}
-          placeholder="Tìm theo tên, CLB gốc, quốc tịch, vị trí hoặc ID…"
-          className="focus-ring min-w-[16rem] flex-1 rounded-md border border-ink/15 bg-ice px-3 py-2 text-sm text-ink placeholder:text-ink-mute"
-        />
-        <div className="flex flex-wrap gap-2">
-          {SORTS.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => {
-                setSort(s.id);
-                setVisible(PAGE);
-              }}
-              className={`tab ${sort === s.id ? "tab-active" : ""}`}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={criteria.onlyNewgen}
-            onChange={(e) => set("onlyNewgen", e.target.checked)}
-          />
-          Chỉ cầu thủ do career sinh ra
-        </label>
-        <span className="opacity-70">
-          {rows.length.toLocaleString("vi-VN")} /{" "}
-          {(players.length - (excludeIds?.size ?? 0)).toLocaleString("vi-VN")} cầu thủ
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-display text-3xl font-extrabold text-ink">
+          Scout cầu thủ
+        </h2>
+        <span className="text-xs tabular-nums text-ink-soft">
+          Hiển thị {rows.length.toLocaleString("vi-VN")} / {poolCount.toLocaleString("vi-VN")} cầu thủ
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-ink-mute">Tuyến</span>
-          {GROUP_ORDER.map((g) => {
-            const on = criteria.groups.includes(g);
-            return (
-              <button
-                key={g}
-                type="button"
-                onClick={() =>
-                  set(
-                    "groups",
-                    on ? criteria.groups.filter((x) => x !== g) : [...criteria.groups, g],
-                  )
-                }
-                className={`tab ${on ? "tab-active" : ""}`}
-              >
-                {GROUP_LABEL[g].vi}
-              </button>
-            );
-          })}
-        </div>
-
-        <NumberFilter label="Tuổi từ" value={criteria.minAge} onChange={(v) => set("minAge", v)} />
-        <NumberFilter label="đến" value={criteria.maxAge} onChange={(v) => set("maxAge", v)} />
-        <NumberFilter label="CS ≥" value={criteria.minOverall} onChange={(v) => set("minOverall", v)} />
-        <NumberFilter label="TN ≥" value={criteria.minPotential} onChange={(v) => set("minPotential", v)} />
-        <NumberFilter
-          label="Còn tăng ≥"
-          value={criteria.minGrowth}
-          onChange={(v) => set("minGrowth", v)}
-        />
-
-        <button type="button" onClick={() => setCriteria(EMPTY_CRITERIA)} className="tab">
-          Xoá lọc
-        </button>
+      <div className="rounded-xl border-2 border-ink/20 bg-sky-100/50 p-3 text-xs leading-relaxed text-ink-soft">
+        <p>
+          <strong className="text-ink">Bấm vào tên cầu thủ</strong> để mở 31 chỉ số chi tiết đọc từ save. CS tính từ chỉ số thành phần (±1), riêng cột CLB gốc lấy theo dữ liệu đầu mùa.
+        </p>
+        <details className="mt-1.5">
+          <summary className="focus-ring cursor-pointer rounded font-semibold text-ink hover:text-royal">
+            Ghi chú nguồn dữ liệu{dropped > 0 ? ` · đã bỏ ${dropped.toLocaleString("vi-VN")} bản ghi ngoài career nam` : ""}
+          </summary>
+          <p className="mt-1.5">
+            CS tái dựng với độ chính xác ±1 ở {(OVR_ACCURACY.withinOne * 100).toFixed(1)}% trường hợp; tiềm năng, ngày sinh, thể hình, vị trí và quốc tịch đọc thẳng từ save.
+            {dropped > 0
+              ? ` Đã loại ${[
+                  skipped?.women ? `${skipped.women.toLocaleString("vi-VN")} cầu thủ nữ` : null,
+                  skipped?.icons ? `${skipped.icons.toLocaleString("vi-VN")} icon/hero Ultimate Team` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" và ")}.`
+              : ""}
+            {unnamed > 0
+              ? ` Còn ${unnamed.toLocaleString("vi-VN")} cầu thủ chưa có tên trong kho tên công khai (vẫn đọc đủ chỉ số).`
+              : ""}
+          </p>
+        </details>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[52rem] text-sm">
-          <thead className="text-left opacity-70">
+      <section aria-label="Bộ lọc và sắp xếp Scout" className="plate space-y-3 p-4">
+        <div className="flex flex-wrap items-end gap-3">
+          <label
+            htmlFor={searchId}
+            className="flex min-w-[16rem] flex-1 flex-col gap-1 text-xs font-semibold text-ink-soft"
+          >
+            Tìm theo tên, CLB gốc, quốc tịch, vị trí hoặc ID
+            <input
+              id={searchId}
+              type="search"
+              value={criteria.query}
+              onChange={(e) => set("query", e.target.value)}
+              placeholder="Ví dụ: Saka, Brazil, CM, Real Madrid…"
+              className="focus-ring w-full rounded-lg border-2 border-ink bg-ice px-3 py-2 text-base text-ink placeholder:text-ink-mute sm:text-sm"
+            />
+          </label>
+
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Sắp xếp kết quả">
+            {SORTS.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                aria-pressed={sort === s.id}
+                onClick={() => {
+                  setSort(s.id);
+                  setVisible(PAGE);
+                }}
+                className={`tab ${sort === s.id ? "tab-active" : ""}`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-ink/15 pt-3 text-sm">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Lọc theo tuyến">
+            <span className="text-xs font-semibold text-ink-soft">Tuyến</span>
+            {GROUP_ORDER.map((g) => {
+              const on = criteria.groups.includes(g);
+              return (
+                <button
+                  key={g}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() =>
+                    set(
+                      "groups",
+                      on ? criteria.groups.filter((x) => x !== g) : [...criteria.groups, g],
+                    )
+                  }
+                  className={`tab ${on ? "tab-active" : ""}`}
+                >
+                  {GROUP_LABEL[g].vi}
+                </button>
+              );
+            })}
+          </div>
+
+          <NumberFilter label="Tuổi từ" value={criteria.minAge} onChange={(v) => set("minAge", v)} />
+          <NumberFilter label="đến" value={criteria.maxAge} onChange={(v) => set("maxAge", v)} />
+          <NumberFilter label="CS ≥" value={criteria.minOverall} onChange={(v) => set("minOverall", v)} />
+          <NumberFilter label="TN ≥" value={criteria.minPotential} onChange={(v) => set("minPotential", v)} />
+          <NumberFilter
+            label="Còn tăng ≥"
+            value={criteria.minGrowth}
+            onChange={(v) => set("minGrowth", v)}
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-sm">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink-soft">
+            <input
+              type="checkbox"
+              className="focus-ring h-4 w-4 rounded border-2 border-ink accent-royal"
+              checked={criteria.onlyNewgen}
+              onChange={(e) => set("onlyNewgen", e.target.checked)}
+            />
+            Chỉ cầu thủ do career sinh ra
+          </label>
+
+          <button
+            type="button"
+            onClick={() => {
+              setCriteria(EMPTY_CRITERIA);
+              setVisible(PAGE);
+            }}
+            className="focus-ring min-h-[36px] rounded-lg px-2.5 py-1 text-xs font-bold text-royal hover:bg-royal-100"
+          >
+            Xoá lọc
+          </button>
+        </div>
+      </section>
+
+      <div className="max-h-[42rem] overflow-auto rounded-xl border-2 border-ink bg-white shadow-pop-sm">
+        <table className="w-full min-w-[54rem] border-collapse text-left text-sm">
+          <thead className="sticky top-0 z-10 bg-sky text-ink">
             <tr>
-              <th className="py-2 pr-3">Cầu thủ</th>
-              <th className="py-2 pr-3">
-                <span title="CLB theo dữ liệu công khai của EA đầu mùa — không phải CLB hiện tại trong career">
-                  CLB gốc
-                </span>
+              <th scope="col" className="th-cell px-3">Cầu thủ</th>
+              <th
+                scope="col"
+                className="th-cell"
+                title="CLB theo dữ liệu công khai của EA đầu mùa — không phải CLB hiện tại trong career"
+              >
+                CLB gốc
               </th>
-              <th className="py-2 pr-3">Quốc tịch</th>
-              <th className="py-2 pr-3">VT</th>
-              <th className="py-2 pr-3 text-right">Tuổi</th>
-              <th className="py-2 pr-3 text-right">CS</th>
-              <th className="py-2 pr-3 text-right">TN</th>
-              <th className="py-2 pr-3 text-right">+</th>
-              <th className="py-2 pr-3">Ngày sinh</th>
-              <th className="py-2 pr-3 text-right">Cao</th>
-              <th className="py-2 text-right">Nặng</th>
+              <th scope="col" className="th-cell">Quốc tịch</th>
+              <th scope="col" className="th-cell text-center">VT</th>
+              <th scope="col" className="th-cell text-center">Tuổi</th>
+              <th scope="col" className="th-cell text-center">CS</th>
+              <th scope="col" className="th-cell text-center">TN</th>
+              <th scope="col" className="th-cell text-center">+</th>
+              <th scope="col" className="th-cell">Ngày sinh</th>
+              <th scope="col" className="th-cell text-right">Cao</th>
+              <th scope="col" className="th-cell px-3 text-right">Nặng</th>
             </tr>
           </thead>
           <tbody>
             {shown.map((p) => {
               const grow = growth(p);
               const open = openId === p.playerId;
+              const detailId = `fc26-player-detail-${p.playerId}`;
               return (
                 <Fragment key={p.playerId}>
-                <tr
-                  onClick={() => setOpenId(open ? null : p.playerId)}
-                  className="cursor-pointer border-t border-white/10 hover:bg-white/5"
-                >
-                  <td className="py-1.5 pr-3">
-                    {p.name ?? (
-                      <span className="opacity-50">
-                        {p.nation ? `Cầu thủ ${p.nation}` : `#${p.playerId}`}
-                      </span>
-                    )}
-                    {p.nameSource === "newgen" ? (
-                      <span
-                        title="Cầu thủ do Career Mode sinh ra — tên lấy từ chính file save"
-                        className="ml-2 rounded-md border border-aqua bg-aqua-100 px-1.5 py-0.5 tabular-nums text-[0.65rem] uppercase tracking-wider text-navy"
-                      >
-                        newgen
-                      </span>
-                    ) : null}
-                    {p.name === null ? (
-                      <span
-                        title="Không có trong DB nhúng và cũng không phải cầu thủ do career sinh ra"
-                        className="ml-2 rounded border border-lose bg-lose-wash px-1.5 py-0.5 tabular-nums text-[0.65rem] uppercase tracking-wider text-lose"
-                      >
-                        chưa có tên
-                      </span>
-                    ) : null}
-                  </td>
-                  <td className="py-1.5 pr-3 opacity-80">{p.club ?? "—"}</td>
-                  <td className="py-1.5 pr-3 opacity-80">{p.nation ?? "—"}</td>
-                  <td className="py-1.5 pr-3">{p.position}</td>
-                  <td className="py-1.5 pr-3 text-right">{p.age ?? "—"}</td>
-                  <td className="py-1.5 pr-3 text-right font-medium">{p.overall ?? "—"}</td>
-                  <td className="py-1.5 pr-3 text-right font-medium">{p.potential ?? "—"}</td>
-                  <td className="py-1.5 pr-3 text-right opacity-70">
-                    {grow > 0 ? `+${grow}` : grow === 0 ? "0" : "—"}
-                  </td>
-                  <td className="py-1.5 pr-3 opacity-70">{p.birthDate ?? "—"}</td>
-                  <td className="py-1.5 pr-3 text-right opacity-70">
-                    {p.heightCm ? `${p.heightCm}cm` : "—"}
-                  </td>
-                  <td className="py-1.5 text-right opacity-70">
-                    {p.weightKg ? `${p.weightKg}kg` : "—"}
-                  </td>
-                </tr>
-                {open ? (
-                  <tr>
-                    <PlayerDetail player={p} />
+                  <tr className="border-t border-ink/15 hover:bg-sky-100/70">
+                    <td className="px-3 py-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setOpenId(open ? null : p.playerId)}
+                          aria-expanded={open}
+                          aria-controls={detailId}
+                          className="focus-ring inline-flex items-center gap-1.5 rounded py-0.5 text-left font-medium text-ink hover:text-royal"
+                        >
+                          <span
+                            aria-hidden
+                            className={`inline-block text-xs text-ink-mute transition-transform duration-150 ${
+                              open ? "rotate-90 text-royal" : ""
+                            }`}
+                          >
+                            ▸
+                          </span>
+                          <span>
+                            {p.name ?? (
+                              <span className="text-ink-mute">
+                                {p.nation ? `Cầu thủ ${p.nation}` : `#${p.playerId}`}
+                              </span>
+                            )}
+                          </span>
+                        </button>
+                        {p.nameSource === "newgen" ? (
+                          <span
+                            title="Cầu thủ do Career Mode sinh ra — tên lấy từ chính file save"
+                            className="rounded-md border border-aqua bg-aqua-100 px-1.5 py-0.5 text-xs font-bold tabular-nums text-ink"
+                          >
+                            Newgen
+                          </span>
+                        ) : null}
+                        {p.name === null ? (
+                          <span
+                            title="Không có trong DB nhúng và cũng không phải cầu thủ do career sinh ra"
+                            className="rounded-md border border-lose bg-lose-wash px-1.5 py-0.5 text-xs font-bold text-lose"
+                          >
+                            Chưa có tên
+                          </span>
+                        ) : null}
+                      </div>
+                    </td>
+                    <td className="px-2 py-2 text-xs text-ink-soft">{p.club ?? "—"}</td>
+                    <td className="px-2 py-2 text-xs text-ink-soft">{p.nation ?? "—"}</td>
+                    <td className="px-2 py-2 text-center text-xs font-semibold text-ink">{p.position}</td>
+                    <td className="px-2 py-2 text-center text-xs tabular-nums text-ink-soft">{p.age ?? "—"}</td>
+                    <td className="px-2 py-2 text-center">
+                      <StatBadge value={p.overall} />
+                    </td>
+                    <td className="px-2 py-2 text-center">
+                      <StatBadge value={p.potential} />
+                    </td>
+                    <td className="px-2 py-2 text-center text-xs font-semibold tabular-nums text-ink-soft">
+                      {grow > 0 ? `+${grow}` : grow === 0 ? "0" : "—"}
+                    </td>
+                    <td className="whitespace-nowrap px-2 py-2 text-xs tabular-nums text-ink-soft">{p.birthDate ?? "—"}</td>
+                    <td className="px-2 py-2 text-right text-xs tabular-nums text-ink-soft">
+                      {p.heightCm ? `${p.heightCm}cm` : "—"}
+                    </td>
+                    <td className="px-3 py-2 text-right text-xs tabular-nums text-ink-soft">
+                      {p.weightKg ? `${p.weightKg}kg` : "—"}
+                    </td>
                   </tr>
-                ) : null}
+                  {open ? (
+                    <tr id={detailId}>
+                      <PlayerDetail player={p} />
+                    </tr>
+                  ) : null}
                 </Fragment>
               );
             })}
@@ -385,7 +429,9 @@ export function PlayerTable({
       ) : null}
 
       {rows.length === 0 ? (
-        <p className="py-8 text-center opacity-60">Không có cầu thủ nào khớp bộ lọc.</p>
+        <p className="rounded-xl border-2 border-dashed border-ink/40 bg-white py-8 text-center text-sm text-ink-soft">
+          Không có cầu thủ nào khớp bộ lọc.
+        </p>
       ) : null}
     </div>
   );

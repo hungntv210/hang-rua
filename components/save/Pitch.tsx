@@ -86,33 +86,30 @@ export function Pitch({ lineup, players, jerseyOf, maxWidth = 520 }: Props) {
    * đá được vị trí này, và một cầu thủ ngoài danh sách trận vẫn trả lời được
    * câu hỏi đó. Khung "Dự bị" dưới sơ đồ mới là chỗ nói về danh sách đăng ký.
    */
-  const alternativesFor = (slotIndex: number): SavePlayer[] => {
-    const family = familyOf(positionName(lineup.slots[slotIndex].positionCode));
-    return lineup.squadIds
+  const alternativesBySlot = useMemo(() => {
+    const reservePool = lineup.squadIds
       .filter((id) => !starters.has(id))
       .map((id) => byId.get(id))
-      .filter((p): p is SavePlayer => !!p && family.includes(p.position))
-      .sort((a, b) => (b.overall ?? 0) - (a.overall ?? 0));
-  };
+      .filter((p): p is SavePlayer => !!p);
+    return lineup.slots.map((slot) => {
+      const family = familyOf(positionName(slot.positionCode));
+      return reservePool
+        .filter((p) => family.includes(p.position))
+        .sort((a, b) => (b.overall ?? 0) - (a.overall ?? 0));
+    });
+  }, [lineup, starters, byId]);
 
   return (
     /* Giới hạn bề ngang: sân tỉ lệ 3/4 mà kéo hết khung nội dung thì cao gần
        1000px trên desktop và đẩy mọi thứ khác ra khỏi màn hình. */
     <div className="relative mx-auto aspect-[3/5] w-full sm:aspect-[3/4]" style={{ maxWidth }}>
       {/*
-       * Sân CAO hơn trên điện thoại, và đây là số đo chứ không phải sở thích.
-       *
-       * Khoảng cách dọc giữa hàng thủ môn và hàng trung vệ là chỗ hẹp nhất của
-       * mọi sơ đồ. Ở tỉ lệ 3/4 trên màn hình 375px, khoảng đó còn 52px trong khi
-       * ô cầu thủ cao 74px — đo được 4 cặp ô chồng lên nhau. Kéo tỉ lệ về 3/5
-       * cộng với ô thấp hơn thì khoảng ấy đủ rộng trở lại.
-       *
        * Lớp cắt (`overflow-hidden`) chỉ bọc mặt cỏ và vạch sân, KHÔNG bọc cầu
        * thủ: ô tên của hậu vệ biên nhô ra khỏi đường biên vài pixel, và cắt nó
        * đi thì mất chữ. Nhô ra vẫn nằm trong lề trang nên không sinh cuộn ngang.
        */}
       <div className="absolute inset-0 overflow-hidden rounded-2xl border-4 border-ink shadow-pop">
-      {/* Mặt cỏ: sọc ngang đậm nhạt xen kẽ, cùng cách sân thật được cắt cỏ. */}
+      {/* Mặt cỏ: sọc ngang đậm nhạt xen kẽ, tách riêng lớp halftone để không bị ghi đè `backgroundImage`. */}
       <div
         aria-hidden
         className="absolute inset-0"
@@ -122,12 +119,13 @@ export function Pitch({ lineup, players, jerseyOf, maxWidth = 520 }: Props) {
       />
       <div
         aria-hidden
-        className="pop-halftone absolute inset-0 opacity-40"
+        className="absolute inset-0 opacity-40"
         style={{
           backgroundImage:
             "repeating-linear-gradient(180deg, rgba(255,255,255,0.14) 0 8.33%, transparent 8.33% 16.66%)",
         }}
       />
+      <div aria-hidden className="pop-halftone absolute inset-0 opacity-25" />
 
       {/* Vạch sân. Một SVG duy nhất — mọi vạch cùng một hệ toạ độ. */}
       <svg
@@ -157,7 +155,7 @@ export function Pitch({ lineup, players, jerseyOf, maxWidth = 520 }: Props) {
       {lineup.slots.map((slot, i) => {
         const p = byId.get(slot.playerId);
         const position = positionName(slot.positionCode);
-        const alts = alternativesFor(i);
+        const alts = alternativesBySlot[i] ?? [];
         const isOpen = open === i;
         /*
          * Ô không tra được cầu thủ.
@@ -249,12 +247,7 @@ export function Pitch({ lineup, players, jerseyOf, maxWidth = 520 }: Props) {
                     {jerseyOf.get(slot.playerId)}
                   </span>
                 ) : null}
-                <span className="sm:hidden">
-                  <PlayerAvatar position={missing ? null : position} size={30} />
-                </span>
-                <span className="hidden sm:block">
-                  <PlayerAvatar position={missing ? null : position} size={38} />
-                </span>
+                <PlayerAvatar position={missing ? null : position} responsivePitch />
               </span>
 
               <span className={`flex w-full flex-col items-center gap-[2px] rounded-md border-2 border-ink bg-white px-0.5 py-[2px] shadow-pop-sm sm:px-1 ${TILT[i % 3]}`}>
@@ -329,9 +322,9 @@ export function Pitch({ lineup, players, jerseyOf, maxWidth = 520 }: Props) {
                    * animation này, không cần xử lý riêng.
                    */
                   style={{ transformOrigin: openDown ? "top center" : "bottom center" }}
-                  className="animate-tooltip-in rounded-xl border-2 border-ink bg-white p-2 shadow-pop-sm"
+                  className="animate-tooltip-in motion-reduce:animate-none rounded-xl border-2 border-ink bg-white p-2 shadow-pop-sm"
                 >
-                <p className="mb-1.5 font-display text-[11px] font-extrabold uppercase tracking-[0.1em] text-royal">
+                <p className="mb-1.5 font-display text-xs font-extrabold text-royal">
                   {position} · cùng vị trí
                 </p>
                 {alts.length === 0 ? (

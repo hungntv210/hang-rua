@@ -64,10 +64,10 @@ export function YouthList({ players, stats, jerseyOf, source }: Props) {
         <h2 className="font-display text-3xl font-extrabold text-ink">
           {players.length} cầu thủ trẻ
         </h2>
-        <span className="tabular-nums text-[10px] uppercase tracking-[0.18em] text-ink-mute">
+        <span className="text-xs text-ink-mute">
           {source === "bang"
-            ? "học viện + đang scout · đọc từ save · sắp theo tiềm năng"
-            : "suy luận · mọi CLB · sắp theo tiềm năng"}
+            ? "Học viện + đang scout · đọc từ save · sắp theo tiềm năng"
+            : "Suy luận từ mọi CLB · sắp theo tiềm năng"}
         </span>
       </div>
 
@@ -127,7 +127,7 @@ export function YouthList({ players, stats, jerseyOf, source }: Props) {
                       </span>
                     </div>
                   </td>
-                  <td className="px-2 py-1.5 text-center tabular-nums text-xs tabular-nums text-ink-soft">
+                  <td className="px-2 py-1.5 text-center tabular-nums text-xs text-ink-soft">
                     {p.age ?? "—"}
                   </td>
                   <td className="px-2 py-1.5 text-center">
@@ -137,16 +137,13 @@ export function YouthList({ players, stats, jerseyOf, source }: Props) {
                     <StatBadge value={p.potential} />
                   </td>
                   <td className="px-2 py-1.5 text-center">
-                    {/* Tô màu theo chính khoảng tăng, không theo tiềm năng: một
-                        cầu thủ 78/82 và một cầu thủ 58/82 có cùng tiềm năng
-                        nhưng không cùng giá trị. */}
                     <StatBadge
                       value={growth}
                       tone={toneOf(growth === null ? null : 60 + growth * 2)}
                       title="Tiềm năng trừ chỉ số hiện tại"
                     />
                   </td>
-                  <td className="whitespace-nowrap px-2 py-1.5 tabular-nums text-xs tabular-nums text-ink-soft">
+                  <td className="whitespace-nowrap px-2 py-1.5 tabular-nums text-xs text-ink-soft">
                     {contractLabel(p.contractUntil)}
                   </td>
                 </tr>
@@ -156,51 +153,46 @@ export function YouthList({ players, stats, jerseyOf, source }: Props) {
         </table>
       </div>
 
-      {source === "bang" ? (
-        <p className="text-xs leading-relaxed text-ink-soft">
-          <strong>
-            Danh sách này gồm cả cầu thủ bạn đã ký lẫn cầu thủ trưởng đoàn scout
-            mới tìm thấy, và trang chưa tách được hai nhóm.
-          </strong>{" "}
-          Save có một bảng riêng của đội bạn — không lẫn cầu thủ trẻ câu lạc bộ khác
-          — nhưng bảng đó chứa cả hai nhóm và không đánh dấu ai đã ký. Đối chiếu với
-          màn hình Đội trẻ trên một career thật: bảng ghi 25 người, trong đó 16 đã ký
-          và 9 còn ở mục scout. Đã dò cả 12 byte chưa giải mã của từng dòng, dò khối
-          đội hình, và dò mọi vùng chứa đúng 16 người — chưa tìm ra chỗ đánh dấu.
-          Nên con số ở đây <em>lớn hơn</em> số người trong Đội trẻ của bạn.
-          {stats.inSenior > 0 || stats.tooOld > 0 || stats.implausible > 0 ? (
-            <>
-              {" "}
-              Bảng ghi {stats.careerCreated} người, đã bỏ{" "}
-              {[
-                stats.inSenior > 0 ? `${stats.inSenior} người đã lên đội một` : null,
-                stats.tooOld > 0 ? `${stats.tooOld} người ngoài tuổi học viện` : null,
-                stats.implausible > 0
-                  ? `${stats.implausible} người không đọc được bản ghi`
-                  : null,
-              ]
-                .filter(Boolean)
-                .join(", ")}
-              .
-            </>
-          ) : null}{" "}
-          Chỉ số tổng là số tính từ 31 chỉ số thành phần, sai số ±1; tiềm năng và hạn
-          hợp đồng thì đọc thẳng từ save.
-        </p>
-      ) : (
-        <p className="text-xs leading-relaxed text-ink-soft">
-          <strong>Danh sách này là suy luận, không phải đọc thẳng.</strong> Không tìm
-          thấy bảng học viện trong file save này, nên trang phải lọc theo dấu hiệu — và
-          cách đó <strong>gom cả cầu thủ trẻ của câu lạc bộ khác</strong>, vì save chứa
-          toàn bộ roster của game và CLB máy cũng sinh cầu thủ trẻ. Ba dấu hiệu dùng để
-          lọc: cầu thủ <strong>không có trong dữ liệu gốc của game</strong> (tức do
-          career tạo ra), <strong>tuổi 14–21</strong>, và <strong>chưa nằm trong đội
-          hình chính</strong>. Từ {stats.careerCreated} cầu thủ do career sinh ra, đã
-          loại {stats.inSenior} người đã lên đội một, {stats.tooOld} người ngoài dải
-          tuổi và {stats.implausible} bản ghi không hợp lý. Chỉ số tổng là số tính từ
-          31 chỉ số thành phần, sai số ±1.
-        </p>
-      )}
+      <div className="rounded-xl border-2 border-ink/20 bg-sky-100/50 p-3 text-xs leading-relaxed text-ink-soft">
+        {source === "bang" ? (
+          <>
+            <p>
+              <strong className="text-ink">Đọc từ bảng học viện trong save:</strong> gồm cả cầu thủ đã ký lẫn đang scout (bảng chưa tách riêng được hai nhóm).
+            </p>
+            <details className="mt-1.5">
+              <summary className="focus-ring cursor-pointer rounded font-semibold text-ink hover:text-royal">
+                Chi tiết cách lọc từ {stats.careerCreated} bản ghi
+              </summary>
+              <p className="mt-1.5">
+                Tiềm năng và hạn hợp đồng đọc thẳng từ save; CS tính từ 31 chỉ số thành phần (sai số ±1).
+                {stats.inSenior > 0 || stats.tooOld > 0 || stats.implausible > 0
+                  ? ` Đã bỏ ${[
+                      stats.inSenior > 0 ? `${stats.inSenior} đã lên đội một` : null,
+                      stats.tooOld > 0 ? `${stats.tooOld} ngoài tuổi học viện` : null,
+                      stats.implausible > 0 ? `${stats.implausible} bản ghi lỗi` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}.`
+                  : ""}
+              </p>
+            </details>
+          </>
+        ) : (
+          <>
+            <p>
+              <strong className="text-ink">Danh sách suy luận:</strong> chưa tìm thấy bảng học viện riêng nên có thể gồm cầu thủ trẻ của các CLB khác trong save.
+            </p>
+            <details className="mt-1.5">
+              <summary className="focus-ring cursor-pointer rounded font-semibold text-ink hover:text-royal">
+                Chi tiết tiêu chí suy luận
+              </summary>
+              <p className="mt-1.5">
+                Lọc theo cầu thủ do career sinh ra (không có trong roster xuất xưởng), tuổi 14–21 và chưa nằm trong đội một. Từ {stats.careerCreated} bản ghi đã loại {stats.inSenior} lên đội một, {stats.tooOld} ngoài dải tuổi và {stats.implausible} bản ghi không hợp lý.
+              </p>
+            </details>
+          </>
+        )}
+      </div>
     </div>
   );
 }

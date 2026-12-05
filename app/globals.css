@@ -24,7 +24,7 @@ body {
   }
 
   .plate-interactive {
-    @apply transition-transform duration-150 hover:-translate-y-0.5 hover:shadow-pop active:translate-y-0.5 active:shadow-pop-press;
+    @apply transition-[background-color,box-shadow,transform] duration-150 hover:bg-sky-100/50 hover:shadow-pop active:translate-x-0.5 active:translate-y-0.5 active:shadow-pop-press;
   }
 
   .focus-ring {
@@ -33,20 +33,20 @@ body {
 
   /* Tab: viên thuốc viền đen, nhấn xuống như nút thật. */
   .tab {
-    @apply focus-ring relative inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full border-2 border-ink bg-white px-4 py-2 font-display text-sm font-extrabold text-ink shadow-pop-sm transition-transform duration-150 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-pop-press;
+    @apply focus-ring relative inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full border-2 border-ink bg-white px-4 py-2 font-display text-sm font-extrabold text-ink shadow-pop-sm transition-[background-color,transform] duration-150 hover:bg-sky-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-pop-press;
   }
 
   /* Tab đang chọn: nền royal đặc. TabBar tự ghi đè nền thành trong suốt để chỉ
      báo trượt (`layoutId`) hiện ra phía dưới — nơi khác dùng nguyên lớp này. */
   .tab-active {
-    @apply bg-royal text-ice hover:translate-y-0;
+    @apply bg-royal text-ice hover:bg-navy;
   }
 
   /* Nút hành động chính. Tách khỏi `.tab` vì hai thứ khác nghĩa: tab là "đang
      xem cái nào", nút là "bấm để làm gì". Trước đây nút mượn `.tab-active` nên
      bị dính luôn vạch chỉ báo tab — đọc sai nghĩa trên một nút đứng riêng. */
   .btn-primary {
-    @apply focus-ring inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-ink bg-royal px-5 py-2 font-display text-sm font-extrabold text-ice shadow-pop transition-transform duration-150 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-pop-press;
+    @apply focus-ring inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-ink bg-royal px-5 py-2 font-display text-sm font-extrabold text-ice shadow-pop transition-[background-color,transform] duration-150 hover:bg-navy active:translate-x-1 active:translate-y-1 active:shadow-pop-press;
   }
 
   .section-title {
@@ -58,12 +58,12 @@ body {
      suốt sẽ để nội dung chạy xuyên qua khi cuộn. Đây là lỗi chỉ lộ ra lúc
      người dùng cuộn, tức là sau khi ảnh chụp màn hình đã được duyệt. */
   .th-cell {
-    @apply whitespace-nowrap px-2 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em];
+    @apply whitespace-nowrap px-2 py-2 text-xs font-bold;
   }
 
-  /* Nhãn nhỏ in hoa cho phần phụ — dùng font mono, chữ của bảng điều khiển. */
+  /* Nhãn nhỏ cho phần phụ — chữ rõ, không ép in hoa giãn chữ. */
   .eyebrow {
-    @apply font-display text-xs font-extrabold uppercase tracking-[0.14em] text-ink-mute;
+    @apply font-display text-xs font-extrabold text-ink-mute;
   }
 
   /* Khối chờ dữ liệu: nền pastel phẳng, một vệt trắng xiên quét ngang. */

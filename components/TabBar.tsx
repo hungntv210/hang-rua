@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 
 /**
@@ -54,18 +55,50 @@ export function TabBar<T extends string>({
   ariaLabel,
 }: TabBarProps<T>) {
   const reduce = useReducedMotion();
+  const btnRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  function moveTo(index: number) {
+    const next = tabs[index];
+    if (!next) return;
+    onChange(next.id);
+    btnRefs.current[index]?.focus();
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent, index: number) {
+    if (tabs.length === 0) return;
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      moveTo((index + 1) % tabs.length);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      moveTo((index - 1 + tabs.length) % tabs.length);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      moveTo(0);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      moveTo(tabs.length - 1);
+    }
+  }
 
   return (
     <div role="tablist" aria-label={ariaLabel} className="flex flex-wrap gap-2">
-      {tabs.map((tab) => {
+      {tabs.map((tab, i) => {
         const selected = tab.id === active;
         return (
           <button
             key={tab.id}
+            ref={(el) => {
+              btnRefs.current[i] = el;
+            }}
+            id={`${group}-tab-${tab.id}`}
             type="button"
             role="tab"
+            tabIndex={selected ? 0 : -1}
             aria-selected={selected}
+            aria-controls={`${group}-panel-${tab.id}`}
             onClick={() => onChange(tab.id)}
+            onKeyDown={(e) => handleKeyDown(e, i)}
             className={`tab relative isolate ${selected ? "tab-active !bg-transparent" : ""}`}
           >
             {/* Nền trượt nằm DƯỚI chữ. Cùng `layoutId` ở mọi nút nên Framer
@@ -100,9 +133,11 @@ export function TabBar<T extends string>({
  */
 export function TabPanel({
   tabKey,
+  group,
   children,
 }: {
   tabKey: string;
+  group?: string;
   children: React.ReactNode;
 }) {
   const reduce = useReducedMotion();
@@ -115,6 +150,9 @@ export function TabPanel({
     <AnimatePresence mode="wait" initial={false}>
       <m.div
         key={tabKey}
+        role="tabpanel"
+        id={group ? `${group}-panel-${tabKey}` : undefined}
+        aria-labelledby={group ? `${group}-tab-${tabKey}` : undefined}
         initial={{ opacity: reduce ? 1 : 0, x: shift }}
         animate={{ opacity: 1, x: 0 }}
         exit={{ opacity: reduce ? 1 : 0, x: reduce ? 0 : -8 }}

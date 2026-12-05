@@ -175,8 +175,8 @@ export function HeroSlider({ slides }: { slides: readonly HeroSlide[] }) {
         })}
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
+      <div className="mt-3 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-0.5">
           {slides.map((slide, i) => (
             <button
               key={slide.id}
@@ -184,17 +184,21 @@ export function HeroSlider({ slides }: { slides: readonly HeroSlide[] }) {
               aria-label={`Slide ${i + 1}: ${slide.title}`}
               aria-current={i === index ? "true" : undefined}
               onClick={() => goTo(i)}
-              className={`focus-ring h-4 w-4 rounded-full border-2 border-ink transition-transform duration-200 ${
-                i === index ? "scale-125 bg-royal" : "bg-white hover:bg-sky"
-              }`}
-            />
+              className="focus-ring inline-flex h-11 w-11 items-center justify-center rounded-full"
+            >
+              <span
+                className={`block h-3.5 w-3.5 rounded-full border-2 border-ink transition-transform duration-200 ${
+                  i === index ? "scale-125 bg-royal" : "bg-white hover:bg-sky"
+                }`}
+              />
+            </button>
           ))}
         </div>
         <button
           type="button"
           aria-pressed={paused}
           onClick={() => setPaused((p) => !p)}
-          className="focus-ring rounded-full border-2 border-ink bg-white px-3 py-1 font-display text-xs font-extrabold text-ink shadow-pop-sm"
+          className="focus-ring inline-flex min-h-[44px] items-center rounded-full border-2 border-ink bg-white px-4 py-2 font-display text-xs font-extrabold text-ink shadow-pop-sm hover:bg-sky-100"
         >
           {paused ? "Chạy tiếp" : "Tạm dừng"}
         </button>

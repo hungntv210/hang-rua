@@ -31,9 +31,14 @@ export function LoansTab({ career, byId }: { career: Fc27Career; byId: Map<numbe
           {w}
         </Notice>
       ))}
-      <p className="text-sm text-ink-soft">
-        Cầu thủ của <strong className="text-ink">{career.club?.name}</strong> đang cho mượn ({players.length})
-      </p>
+      <h2 className="font-display text-2xl font-extrabold text-ink">
+        Cho mượn ({players.length})
+        {career.club?.name ? (
+          <span className="ml-2 font-sans text-xs font-medium text-ink-soft">
+            · {career.club.name}
+          </span>
+        ) : null}
+      </h2>
       <Fc27Table
         players={players}
         empty="Không có cầu thủ nào đang cho mượn."

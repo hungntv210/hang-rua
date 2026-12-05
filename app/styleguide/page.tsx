@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { Notice } from "@/components/Notice";
-import { FixtureListSkeleton } from "@/components/Skeletons";
+import { RoundAccordionSkeleton } from "@/components/Skeletons";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -86,7 +86,7 @@ export default function StyleguidePage() {
         <Notice tone="error" title="Thông báo lỗi">
           Chi tiết lỗi.
         </Notice>
-        <FixtureListSkeleton days={1} rows={2} />
+        <RoundAccordionSkeleton rounds={2} rows={2} />
       </section>
     </main>
   );

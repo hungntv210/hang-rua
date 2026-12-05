@@ -21,7 +21,7 @@ interface Props {
  * Không đặt `accept` cho input: file save không có phần mở rộng cố định
  * (`CmMgrC...` trần trụi), lọc theo đuôi chỉ tổ khiến file thật không chọn được.
  */
-export function SaveDropZone({ onFile, busy, progress, folder = "Documents\\FC 26\\settings" }: Props) {
+export function SaveDropZone({ onFile, busy, progress, folder = "AppData\\Local\\EA SPORTS FC 26\\settings" }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [rejected, setRejected] = useState<string | null>(null);

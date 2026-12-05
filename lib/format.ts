@@ -117,59 +117,6 @@ export function scoreOrKickoff(fixture: Fixture): string {
   return formatTime(fixture.fixture.date);
 }
 
-/**
- * Tách danh sách trận thành "sắp tới" và "đã đá" theo mốc thời gian hiện tại.
- *
- * Với mùa chưa khởi tranh thì `recent` sẽ rỗng, với mùa đã kết thúc thì
- * `upcoming` rỗng — cả hai đều đúng, không phải lỗi.
- */
-export function splitByKickoff(
-  fixtures: Fixture[],
-  upcomingLimit: number,
-  recentLimit: number,
-): { upcoming: Fixture[]; recent: Fixture[] } {
-  const nowSeconds = Date.now() / 1000;
-  const sorted = [...fixtures].sort(
-    (a, b) => a.fixture.timestamp - b.fixture.timestamp,
-  );
-
-  const upcoming = sorted
-    .filter((f) => f.fixture.timestamp >= nowSeconds && !isFinished(f))
-    .slice(0, upcomingLimit);
-
-  const recent = sorted
-    .filter((f) => f.fixture.timestamp < nowSeconds || isFinished(f))
-    .slice(-recentLimit);
-
-  return { upcoming, recent };
-}
-
-/** Nhóm các trận theo ngày, giữ nguyên thứ tự thời gian tăng dần. */
-export function groupByDay(fixtures: Fixture[]): Array<{
-  key: string;
-  label: string;
-  fixtures: Fixture[];
-}> {
-  const sorted = [...fixtures].sort(
-    (a, b) => a.fixture.timestamp - b.fixture.timestamp,
-  );
-  const groups = new Map<string, Fixture[]>();
-  for (const fixture of sorted) {
-    const key = dayKey(fixture.fixture.date);
-    const bucket = groups.get(key);
-    if (bucket) {
-      bucket.push(fixture);
-    } else {
-      groups.set(key, [fixture]);
-    }
-  }
-  return [...groups.entries()].map(([key, items]) => ({
-    key,
-    label: formatFullDate(items[0].fixture.date),
-    fixtures: items,
-  }));
-}
-
 export interface RoundGroup {
   /** Chính là `fixture.league.round`, ví dụ "Vòng 12" hoặc "Quarter-finals". */
   key: string;

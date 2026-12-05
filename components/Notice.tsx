@@ -47,14 +47,21 @@ export function Notice({ title, children, tone = "info" }: NoticeProps) {
 
 /** Hiển thị lỗi gọi API một cách thân thiện thay vì làm sập trang. */
 export function ErrorNotice({ error }: { error: unknown }) {
-  const message = error instanceof Error ? error.message : "Lỗi không xác định.";
+  const isDev = process.env.NODE_ENV !== "production";
+  const detail = error instanceof Error ? error.message : "Lỗi không xác định.";
+
   return (
     <Notice tone="error" title="Không tải được dữ liệu">
-      <p>{message}</p>
-      <p className="mt-2">
-        Kiểm tra FOOTBALL_DATA_TOKEN trong .env.local. Gói free của
-        football-data.org giới hạn 10 request mỗi phút và chỉ hỗ trợ 12 giải.
+      <p>
+        Dịch vụ dữ liệu bóng đá tạm thời không phản hồi hoặc đã chạm giới hạn
+        lượt gọi miễn phí (10 lượt/phút). Vui lòng tải lại sau ít phút.
       </p>
+      {isDev ? (
+        <p className="mt-2 text-xs text-ink-soft">
+          Chi tiết dev: {detail} — kiểm tra biến môi trường{" "}
+          <code>FOOTBALL_DATA_TOKEN</code>.
+        </p>
+      ) : null}
     </Notice>
   );
 }

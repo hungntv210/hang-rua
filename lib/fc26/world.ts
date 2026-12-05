@@ -176,6 +176,7 @@ export class Fc26World {
     const votes = new Map<number, number>();
     for (const id of squadIds) {
       for (const team of this.teamsOf.get(id) ?? []) {
+        if (this.data.leagueOfTeam?.[String(team)] === undefined) continue;
         votes.set(team, (votes.get(team) ?? 0) + 1);
       }
     }
@@ -207,18 +208,24 @@ export class Fc26World {
 }
 
 let pending: Promise<Fc26World | null> | null = null;
+let pendingUrl: string | null = null;
 
 /**
  * Tải asset. Hỏng thì trả `null` chứ không ném: mất nó làm trang nghèo đi một
  * chút — không CLB, không số áo — nhưng mọi chỉ số vẫn đọc được từ save, nên
- * không có lý do gì để chặn cả trang.
+ * không có lý do gì để chặn cả trang. Khi lỗi thì xoá cache để lần sau thử lại.
  */
 export function loadFc26World(url = "/fc26/world.json"): Promise<Fc26World | null> {
-  if (!pending) {
-    pending = fetch(url)
+  if (!pending || pendingUrl !== url) {
+    pendingUrl = url;
+    const attempt = fetch(url)
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
       .then((json: WorldPayload) => Fc26World.fromPayload(json))
-      .catch(() => null);
+      .catch(() => {
+        if (pending === attempt) pending = null;
+        return null;
+      });
+    pending = attempt;
   }
   return pending;
 }

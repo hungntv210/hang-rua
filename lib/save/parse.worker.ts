@@ -32,6 +32,7 @@ ctx.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       // vien. Gui dang mang roi dung Set o day, vi `structuredClone` cua Set
       // khong duoc moi trinh duyet ho tro deu.
       shippedIds: request.shippedIds ? new Set(request.shippedIds) : undefined,
+      includeTlv: false,
     });
     ctx.postMessage({ kind: "done", doc });
   } catch (error) {

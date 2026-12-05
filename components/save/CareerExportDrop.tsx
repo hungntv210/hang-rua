@@ -46,6 +46,9 @@ interface Props {
   inUse: boolean;
 }
 
+const MAX_CSV_FILE_BYTES = 10 * 1024 * 1024;
+const MAX_CSV_TOTAL_BYTES = 25 * 1024 * 1024;
+
 export function CareerExportDrop({ data, onLoad, gate, inUse }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -62,9 +65,22 @@ export function CareerExportDrop({ data, onLoad, gate, inUse }: Props) {
     try {
       const files = new Map<string, string>();
       const wanted = new Set(Object.values(EXPORT_FILES).map((f) => f.toLowerCase()));
+      let totalBytes = 0;
       for (const file of Array.from(list)) {
         const name = file.name.toLowerCase();
-        if (wanted.has(name)) files.set(name, await file.text());
+        if (!wanted.has(name)) continue;
+        if (file.size > MAX_CSV_FILE_BYTES) {
+          onLoad(null);
+          setError(`File ${file.name} vượt giới hạn 10 MB cho một bản export CSV.`);
+          return;
+        }
+        totalBytes += file.size;
+        if (totalBytes > MAX_CSV_TOTAL_BYTES) {
+          onLoad(null);
+          setError("Tổng dung lượng các file CSV vượt quá giới hạn 25 MB.");
+          return;
+        }
+        files.set(name, await file.text());
       }
 
       const result = parseCareerExport(files);

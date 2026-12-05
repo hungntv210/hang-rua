@@ -61,7 +61,11 @@ check("stepIndex với 0 slide trả 0", stepIndex(0, 0, 1) === 0);
 
 // --- Thẻ trang chủ -----------------------------------------------------
 const hrefs = HOME_CARDS.flatMap((c) => (c.href ? [c.href] : []));
-check("có 7 thẻ", HOME_CARDS.length === 7);
+check("có 6 thẻ", HOME_CARDS.length === 6);
+check(
+  "lưới desktop tròn hàng (bội của 4 cột)",
+  HOME_CARDS.reduce((sum, c) => sum + (c.size === "lg" ? 2 : 1), 0) % 4 === 0,
+);
 check("mọi href bắt đầu bằng /", hrefs.every((h) => h.startsWith("/")));
 check("không trùng href", new Set(hrefs).size === hrefs.length);
 check(

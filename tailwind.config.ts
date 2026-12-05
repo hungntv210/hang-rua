@@ -55,11 +55,6 @@ const config: Config = {
         "pop-press": "0 0 0 #0A1428",
       },
       keyframes: {
-        /** Nhịp cho trận đang diễn ra. Đổi độ mờ, không đổi kích thước. */
-        "pulse-live": {
-          "0%, 100%": { opacity: "1" },
-          "50%": { opacity: "0.35" },
-        },
         /**
          * Bảng dự bị hiện ra trên sơ đồ đội hình.
          *
@@ -83,7 +78,6 @@ const config: Config = {
         },
       },
       animation: {
-        "pulse-live": "pulse-live 1.8s ease-in-out infinite",
         "tooltip-in": "tooltip-in 150ms cubic-bezier(0.16, 1, 0.3, 1) both",
         wobble: "wobble 1.6s ease-in-out infinite",
         "pop-in": "pop-in 240ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards",

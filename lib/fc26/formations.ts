@@ -69,19 +69,26 @@ export class Fc26Formations {
 }
 
 let pending: Promise<Fc26Formations | null> | null = null;
+let pendingUrl: string | null = null;
 
 /**
  * Tải bảng sơ đồ. Hỏng thì trả `null` chứ không ném: mất sơ đồ làm trang nghèo
- * đi nhưng bảng cầu thủ vẫn đọc được đầy đủ từ save.
+ * đi nhưng bảng cầu thủ vẫn đọc được đầy đủ từ save. Lỗi thì xoá cache để lần
+ * sau thử lại.
  */
 export function loadFc26Formations(
   url = "/fc26/formations.json",
 ): Promise<Fc26Formations | null> {
-  if (!pending) {
-    pending = fetch(url)
+  if (!pending || pendingUrl !== url) {
+    pendingUrl = url;
+    const attempt = fetch(url)
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
       .then((json: Payload) => Fc26Formations.fromPayload(json))
-      .catch(() => null);
+      .catch(() => {
+        if (pending === attempt) pending = null;
+        return null;
+      });
+    pending = attempt;
   }
   return pending;
 }

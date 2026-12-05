@@ -103,9 +103,29 @@ const POSITION_CLASS: Record<PositionGroup, string> = {
  * quyền), nên vòng tròn dành cho thông tin đọc được ngay: đứng ở đâu. Trên sân là
  * vị trí của Ô; trong danh sách là vị trí sở trường. `null` = ô trống.
  */
-export function PlayerAvatar({ position, size = 28 }: { position: string | null; size?: number }) {
+export function PlayerAvatar({
+  position,
+  size = 28,
+  responsivePitch = false,
+}: {
+  position: string | null;
+  size?: number;
+  responsivePitch?: boolean;
+}) {
   const tone = position ? POSITION_CLASS[groupOf(position)] : "bg-ink/10 text-ink-mute";
   const label = position ?? "—";
+  if (responsivePitch) {
+    const textSize =
+      label.length >= 3 ? "text-[9px] sm:text-[11px]" : "text-[11px] sm:text-[14px]";
+    return (
+      <span
+        className={`inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full border-2 border-ink font-display font-extrabold leading-none sm:h-[38px] sm:w-[38px] ${textSize} ${tone}`}
+        aria-hidden
+      >
+        {label}
+      </span>
+    );
+  }
   return (
     <span
       className={`inline-flex shrink-0 items-center justify-center rounded-full border-2 border-ink font-display font-extrabold leading-none ${tone}`}

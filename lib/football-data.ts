@@ -108,6 +108,7 @@ async function fetchWithRetry(
     const res = await fetch(url, {
       headers: { "X-Auth-Token": token },
       next: { revalidate },
+      signal: AbortSignal.timeout(15_000),
     });
 
     if (res.status !== 429 || attempt >= MAX_RETRIES) {
@@ -204,12 +205,12 @@ function roundName(match: FdMatch): string {
   return STAGE_NAMES[match.stage] ?? match.stage.replaceAll("_", " ");
 }
 
-function toTeamRef(team: FdTeam) {
+function toTeamRef(team: Partial<FdTeam> | null | undefined) {
   return {
-    id: team.id,
+    id: typeof team?.id === "number" ? team.id : 0,
     // shortName gon hon nhieu tren mobile: "Arsenal" thay vi "Arsenal FC".
-    name: team.shortName || team.name,
-    logo: team.crest ?? "",
+    name: team?.shortName || team?.name || "Chưa xác định",
+    logo: team?.crest ?? "",
   };
 }
 
@@ -245,13 +246,13 @@ export function toFixture(match: FdMatch): Fixture {
   };
 }
 
-function toStandingRow(row: FdStandingRow): StandingRow {
+function toStandingRow(row: FdStandingRow, groupName = ""): StandingRow {
   return {
     rank: row.position,
     team: toTeamRef(row.team),
     points: row.points,
     goalsDiff: row.goalDifference,
-    group: "",
+    group: groupName,
     // "W,W,D,L,W" -> "WWDLW" cho khop cach StandingsTable cat 5 ky tu cuoi.
     form: row.form ? row.form.replaceAll(",", "").replaceAll(" ", "") : null,
     // football-data.org khong cung cap mo ta vung (du vong bang / xuong hang).
@@ -269,15 +270,6 @@ function toStandingRow(row: FdStandingRow): StandingRow {
 // ---------------------------------------------------------------------------
 // Cac ham cong khai
 // ---------------------------------------------------------------------------
-
-/** Toan bo tran cua mot doi trong mua hien tai - 1 request. */
-export async function getTeamMatches(teamId: number): Promise<Fixture[]> {
-  const data = await request<FdMatchesResponse>(
-    `/teams/${teamId}/matches`,
-    REVALIDATE.fixtures,
-  );
-  return (data.matches ?? []).map(toFixture);
-}
 
 /** Toan bo tran cua mot giai trong mua hien tai - 1 request. */
 export async function getCompetitionMatches(
@@ -311,7 +303,9 @@ export async function getStandings(
       country: "",
       logo: data.competition.emblem ?? "",
       season: Number(data.season.startDate.slice(0, 4)),
-      standings: groups.map((g) => g.table.map(toStandingRow)),
+      standings: groups.map((g) =>
+        g.table.map((row) => toStandingRow(row, g.group ?? "")),
+      ),
     },
   };
 }
@@ -321,6 +315,7 @@ export function clubsFromFixtures(fixtures: Fixture[]): ClubOption[] {
   const seen = new Map<number, ClubOption>();
   for (const fixture of fixtures) {
     for (const team of [fixture.teams.home, fixture.teams.away]) {
+      if (team.id <= 0) continue;
       if (!seen.has(team.id)) {
         seen.set(team.id, { id: team.id, name: team.name, logo: team.logo });
       }

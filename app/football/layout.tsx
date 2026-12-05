@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     template: "%s | Hang Rùa",
   },
   description:
-    "Lịch thi đấu, bảng xếp hạng và sơ đồ cúp — tổng hợp nhiều giải, ưu tiên Arsenal.",
+    "Lịch thi đấu, bảng xếp hạng và sơ đồ cúp của 6 giải bóng đá châu Âu.",
 };
 
 /**
@@ -22,5 +22,5 @@ export default function FootballLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-8">{children}</div>;
+  return <main className="mx-auto w-full max-w-5xl px-4 pb-16 pt-8">{children}</main>;
 }

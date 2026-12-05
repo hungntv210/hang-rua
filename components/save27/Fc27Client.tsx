@@ -6,7 +6,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Notice } from "@/components/Notice";
 import { SaveDropZone } from "@/components/save/SaveDropZone";
 import { TabBar, TabPanel, type TabItem } from "@/components/TabBar";
+import { MascotState } from "@/components/ui/MascotState";
 import { loadFc26Names, type Fc26Names } from "@/lib/fc26/names";
+import { Fc27FormatError } from "@/lib/fc27/container";
 import { Fc27Names, type Fc27Ref } from "@/lib/fc27/names";
 import type { Fc27WorkerRequest, Fc27WorkerResponse } from "@/lib/fc27/parse.worker";
 import { isCurrentCareer, type Fc27Career } from "@/lib/fc27/read";
@@ -33,9 +35,15 @@ const STORE_KEY = "fc27";
 
 let refPending: Promise<Fc27Ref | null> | null = null;
 function loadRef(): Promise<Fc27Ref | null> {
-  refPending ??= fetch("/fc27/ref.json")
-    .then((r) => (r.ok ? (r.json() as Promise<Fc27Ref>) : null))
-    .catch(() => null);
+  if (!refPending) {
+    const attempt = fetch("/fc27/ref.json")
+      .then((r) => (r.ok ? (r.json() as Promise<Fc27Ref>) : Promise.reject(new Error(String(r.status)))))
+      .catch(() => {
+        if (refPending === attempt) refPending = null;
+        return null;
+      });
+    refPending = attempt;
+  }
   return refPending;
 }
 
@@ -54,31 +62,66 @@ export function Fc27Client() {
   useEffect(() => {
     void loadRef().then(setRef);
     void loadFc26Names().then(setFc26);
-    return () => workerRef.current?.terminate();
+    return () => {
+      runRef.current += 1;
+      workerRef.current?.terminate();
+      workerRef.current = null;
+    };
   }, []);
 
   /** `keepOnError`: file người dùng vừa thả mà hỏng thì giữ nguyên kết quả đang hiển thị. */
-  const parse = useCallback(async (file: File, keepOnError: boolean): Promise<boolean> => {
+  const parse = useCallback(async (file: File, keepOnError: boolean): Promise<number | null> => {
     const run = (runRef.current += 1);
     const current = (): boolean => runRef.current === run;
     setBusy(true);
     setError(null);
     const nationNames = Object.values((await loadRef())?.nations ?? {});
-    if (!current()) return false;
+    if (!current()) return null;
     workerRef.current?.terminate();
-    const worker = new Worker(new URL("../../lib/fc27/parse.worker.ts", import.meta.url));
+    workerRef.current = null;
+
+    let worker: Worker;
+    try {
+      worker = new Worker(new URL("../../lib/fc27/parse.worker.ts", import.meta.url));
+    } catch {
+      try {
+        const [{ readFc27 }, rawBuffer] = await Promise.all([
+          import("@/lib/fc27/read"),
+          file.arrayBuffer(),
+        ]);
+        const parsed = readFc27(new Uint8Array(rawBuffer), { nationNames: new Set(nationNames) });
+        if (!current()) return null;
+        setBusy(false);
+        setCareer(parsed);
+        return run;
+      } catch (cause) {
+        if (!current()) return null;
+        setBusy(false);
+        if (!keepOnError) {
+          setCareer(null);
+          setSaved(null);
+        }
+        setError({
+          message: cause instanceof Error ? cause.message : "Không đọc được file.",
+          notFc27: cause instanceof Fc27FormatError,
+        });
+        return null;
+      }
+    }
+
     workerRef.current = worker;
-    return new Promise<boolean>((resolve) => {
+    return new Promise<number | null>((resolve) => {
       const fail = (message: string, notFc27: boolean): void => {
         worker.terminate();
-        if (!current()) return resolve(false);
+        if (!current()) return resolve(null);
+        workerRef.current = null;
         setBusy(false);
         if (!keepOnError) {
           setCareer(null);
           setSaved(null);
         }
         setError({ message, notFc27 });
-        resolve(false);
+        resolve(null);
       };
       worker.onmessage = (event: MessageEvent<Fc27WorkerResponse>) => {
         const msg = event.data;
@@ -90,10 +133,11 @@ export function Fc27Client() {
           );
         }
         worker.terminate();
-        if (!current()) return resolve(false);
+        if (!current()) return resolve(null);
+        workerRef.current = null;
         setBusy(false);
         setCareer(msg.career);
-        resolve(true);
+        resolve(run);
       };
       worker.onerror = () =>
         fail(
@@ -107,10 +151,12 @@ export function Fc27Client() {
 
   const handleFile = useCallback(
     (file: File) => {
-      void parse(file, true).then((ok) => {
-        if (!ok) return;
+      void parse(file, true).then((run) => {
+        if (run === null) return;
         void putSave(file, STORE_KEY).then((stored) => {
-          if (stored) setSaved({ name: file.name, at: Date.now() });
+          if (stored && runRef.current === run) {
+            setSaved({ name: file.name, at: Date.now() });
+          }
         });
       });
     },
@@ -129,6 +175,7 @@ export function Fc27Client() {
   const clear = useCallback(() => {
     runRef.current += 1;
     workerRef.current?.terminate();
+    workerRef.current = null;
     void clearSave(STORE_KEY);
     setBusy(false);
     setSaved(null);
@@ -138,7 +185,7 @@ export function Fc27Client() {
 
   return (
     <div className="space-y-6">
-      <SaveDropZone onFile={handleFile} busy={busy} progress={null} folder="settings của EA SPORTS FC 27" />
+      <SaveDropZone onFile={handleFile} busy={busy} progress={null} folder={"AppData\\Local\\EA SPORTS FC 27\\settings"} />
 
       {saved ? (
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-soft">
@@ -157,7 +204,11 @@ export function Fc27Client() {
         </p>
       ) : null}
 
-      {busy ? <p className="text-xs text-ink-mute">Đang giải nén và đọc file…</p> : null}
+      {busy ? (
+        <div className="plate p-3">
+          <MascotState kind="loading" inline title="Rùa đang giải nén và đọc file FC 27…" />
+        </div>
+      ) : null}
 
       {error ? (
         <Notice tone="error" title="Không đọc được file">
@@ -165,7 +216,7 @@ export function Fc27Client() {
           {error.notFc27 ? (
             <>
               {" "}Nếu đây là save FC 26, hãy dùng{" "}
-              <Link href="/save-reader/fc26" className="underline">
+              <Link href="/save-reader/fc26" className="focus-ring rounded font-bold underline">
                 Save Reader FC 26
               </Link>
               .
@@ -214,6 +265,8 @@ function Fc27Result({
 
   if (!players) return <p className="text-xs text-ink-mute">Đang nạp kho tên…</p>;
 
+  const excludedTotal = career.excluded.women + career.excluded.icons + career.excluded.junk;
+
   return (
     <div className="space-y-6">
       {refData === null || fc26 === null ? (
@@ -222,16 +275,25 @@ function Fc27Result({
         </Notice>
       ) : null}
       <TabBar tabs={TABS} active={tab} onChange={setTab} group="save-reader-fc27" ariaLabel="Các phần của save FC27" />
-      <p className="tabular-nums text-[10px] uppercase tracking-[0.18em] text-ink-mute">
-        {players.length.toLocaleString("vi-VN")} cầu thủ · giải nén {career.timings.unzipMs}ms · đọc{" "}
-        {career.timings.readMs}ms
-      </p>
-      <p className="text-xs text-ink-mute">
-        Chỉ gồm cầu thủ nam dùng được trong career — đã bỏ {career.excluded.women.toLocaleString("vi-VN")} cầu thủ nữ,{" "}
-        {career.excluded.icons.toLocaleString("vi-VN")} icon/hero (nội dung Ultimate Team, không dùng được trong
-        career) và {career.excluded.junk.toLocaleString("vi-VN")} bản ghi giữ chỗ.
-      </p>
-      <TabPanel tabKey={tab}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-mute">
+        <p className="tabular-nums">
+          {players.length.toLocaleString("vi-VN")} cầu thủ nam · giải nén {career.timings.unzipMs}ms · đọc{" "}
+          {career.timings.readMs}ms
+        </p>
+        {excludedTotal > 0 ? (
+          <details className="text-ink-soft">
+            <summary className="focus-ring cursor-pointer rounded font-medium hover:text-ink">
+              Đã lọc {excludedTotal.toLocaleString("vi-VN")} bản ghi ngoài career nam
+            </summary>
+            <p className="mt-1 text-xs text-ink-mute">
+              Gồm {career.excluded.women.toLocaleString("vi-VN")} cầu thủ nữ,{" "}
+              {career.excluded.icons.toLocaleString("vi-VN")} icon/hero Ultimate Team và{" "}
+              {career.excluded.junk.toLocaleString("vi-VN")} bản ghi giữ chỗ.
+            </p>
+          </details>
+        ) : null}
+      </div>
+      <TabPanel tabKey={tab} group="save-reader-fc27">
         {tab === "squad" ? (
           <SquadTab career={career} lineup={lineup} players={players} byId={byId} jerseyOf={jerseyOf} />
         ) : tab === "youth" ? (
