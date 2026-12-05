@@ -12,9 +12,6 @@
  * 2022-2024 nen khong bao gio lay duoc mua dang dien ra - do la ly do chuyen.
  */
 
-/** Arsenal - doi bong duoc uu tien hien thi (id cua football-data.org). */
-export const ARSENAL_TEAM_ID = 57;
-
 export type CompetitionType = "league" | "cup";
 
 export interface Competition {
@@ -135,11 +132,6 @@ export const REVALIDATE = {
  * Champions League hien co 5 vong loai truc tiep (play-off -> chung ket).
  */
 export const BRACKET_MAX_ROUNDS = 8;
-
-/** So tran sap toi hien thi tren trang lich thi dau. */
-export const UPCOMING_LIMIT = 12;
-/** So tran da dau gan nhat hien thi. */
-export const RECENT_LIMIT = 6;
 
 /** Khoa localStorage luu danh sach CLB nguoi dung da chon o moi giai. */
 export const FAVORITES_STORAGE_PREFIX = "bdh:favorites:";

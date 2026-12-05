@@ -50,6 +50,7 @@ export function firstDbOffset(blob: Uint8Array): number {
 }
 
 function parseDb(blob: Uint8Array, at: number): DbTable[] {
+  if (at + 24 > blob.length) return [];
   const nTables = u32(blob, at + 16);
   // Chuỗi 4 byte trùng chữ ký nằm lẫn trong dữ liệu: bộ đếm bảng vô lý thì bỏ.
   if (nTables === 0 || nTables > 512) return [];
@@ -65,15 +66,22 @@ function parseDb(blob: Uint8Array, at: number): DbTable[] {
     const nFields = blob[h + 24];
     const fields = new Map<string, DbField>();
     let f = h + 36;
+    if (f + nFields * 16 > blob.length) return [];
     for (let k = 0; k < nFields; k += 1, f += 16) {
       const field = { type: u32(blob, f), bit: u32(blob, f + 4), name: tag(blob, f + 8), width: u32(blob, f + 12) };
       fields.set(field.name, field);
     }
+    const recordSize = u32(blob, h + 4);
+    const nRecords = u16(blob, h + 16);
+    const nValid = u16(blob, h + 18);
+    if (recordSize === 0 || recordSize > 65536 || f + nRecords * recordSize > blob.length) {
+      return [];
+    }
     tables.push({
       name: tag(blob, entry),
-      recordSize: u32(blob, h + 4),
-      nRecords: u16(blob, h + 16),
-      nValid: u16(blob, h + 18),
+      recordSize,
+      nRecords,
+      nValid,
       fields,
       dataOffset: f,
     });
@@ -90,7 +98,10 @@ export function findTable(tables: DbTable[], name: string): DbTable | null {
 }
 
 function rawBits(blob: Uint8Array, t: DbTable, row: number, f: DbField): number {
+  if (row < 0 || row >= t.nRecords || f.width <= 0 || f.width > 53) return 0;
   const start = (t.dataOffset + row * t.recordSize) * 8 + f.bit;
+  const endByte = (start + f.width - 1) >> 3;
+  if (start < 0 || endByte >= blob.length) return 0;
   let v = 0;
   for (let i = 0; i < f.width; i += 1) {
     const x = start + i;
@@ -111,8 +122,10 @@ export function readFloat(blob: Uint8Array, t: DbTable, row: number, f: DbField)
 
 const utf8 = new TextDecoder("utf-8", { fatal: false });
 export function readString(blob: Uint8Array, t: DbTable, row: number, f: DbField): string {
+  if (row < 0 || row >= t.nRecords) return "";
   const s = t.dataOffset + row * t.recordSize + (f.bit >> 3);
-  const lim = s + (f.width >> 3);
+  if (s < 0 || s >= blob.length) return "";
+  const lim = Math.min(blob.length, s + (f.width >> 3));
   let e = s;
   while (e < lim && blob[e] !== 0) e += 1;
   return utf8.decode(blob.subarray(s, e));

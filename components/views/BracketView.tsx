@@ -17,24 +17,32 @@ export async function BracketView({
   try {
     fixtures = await getCompetitionMatches(competition.code, REVALIDATE.bracket);
   } catch (error) {
-    return <ErrorNotice error={error} />;
+    return (
+      <section className="space-y-4">
+        <h1 className="section-title">{competition.name}</h1>
+        <ErrorNotice error={error} />
+      </section>
+    );
   }
 
   const { rounds, omittedRounds } = buildBracket(fixtures, BRACKET_MAX_ROUNDS);
 
   if (rounds.length === 0) {
     return (
-      <Notice title={`Chưa có vòng loại trực tiếp cho ${competition.name}`}>
-        Giải đang ở vòng League Stage (36 đội xếp chung một bảng) nên chưa có sơ
-        đồ loại trực tiếp. Sơ đồ sẽ xuất hiện từ vòng play-off trở đi.
-      </Notice>
+      <section className="space-y-4">
+        <h1 className="section-title">{competition.name}</h1>
+        <Notice title={`Chưa có vòng loại trực tiếp cho ${competition.name}`}>
+          Giải đang ở vòng League Stage (36 đội xếp chung một bảng) nên chưa có sơ
+          đồ loại trực tiếp. Sơ đồ sẽ xuất hiện từ vòng play-off trở đi.
+        </Notice>
+      </section>
     );
   }
 
   return (
     <section className="space-y-3">
       <div className="flex items-baseline gap-3">
-        <h2 className="section-title">{competition.name}</h2>
+        <h1 className="section-title">{competition.name}</h1>
         <span aria-hidden className="h-1 flex-1 rounded-full bg-ink" />
         <span className="eyebrow">Sơ đồ loại trực tiếp</span>
       </div>

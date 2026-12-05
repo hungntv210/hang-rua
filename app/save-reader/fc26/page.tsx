@@ -18,7 +18,7 @@ export const metadata: Metadata = {
  */
 export default function SaveReaderPage() {
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-8 px-4 pb-16 pt-10">
+    <main className="mx-auto w-full max-w-6xl space-y-8 px-4 pb-16 pt-10">
       <header className="space-y-3">
         <p className="eyebrow">Hang Rùa · công cụ</p>
         <h1 className="font-display text-4xl font-extrabold leading-[1.05] text-ink sm:text-5xl">
@@ -36,6 +36,6 @@ export default function SaveReaderPage() {
       </header>
 
       <SaveReaderClient />
-    </div>
+    </main>
   );
 }

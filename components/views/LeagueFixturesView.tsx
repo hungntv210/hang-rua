@@ -21,14 +21,22 @@ export async function LeagueFixturesView({
   try {
     fixtures = await getCompetitionMatches(competition.code);
   } catch (error) {
-    return <ErrorNotice error={error} />;
+    return (
+      <section className="space-y-4">
+        <h1 className="section-title">{competition.name}</h1>
+        <ErrorNotice error={error} />
+      </section>
+    );
   }
 
   if (fixtures.length === 0) {
     return (
-      <Notice title={`Chưa có lịch thi đấu cho ${competition.name}`}>
-        football-data.org chưa công bố lịch mùa mới của giải này.
-      </Notice>
+      <section className="space-y-4">
+        <h1 className="section-title">{competition.name}</h1>
+        <Notice title={`Chưa có lịch thi đấu cho ${competition.name}`}>
+          football-data.org chưa công bố lịch mùa mới của giải này.
+        </Notice>
+      </section>
     );
   }
 

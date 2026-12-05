@@ -50,7 +50,7 @@ export function readNameRecords(blob: Uint8Array): NameRecord[] {
     if (!again || again.s !== last.s) continue;
     // Dấu phân cách bản ghi: 01 00 00 00 00.
     const sep = again.end;
-    if (blob[sep] !== 1 || dv.getUint32(sep + 1, true) !== 0) continue;
+    if (sep + 5 > blob.length || blob[sep] !== 1 || dv.getUint32(sep + 1, true) !== 0) continue;
 
     const prev = i >= 4 ? dv.getUint32(i - 4, true) : 0;
     out.push({ at: i, name: `${first.s} ${last.s}`, id: prev >= 1 && prev <= MAX_PLAYER_ID ? prev : null });

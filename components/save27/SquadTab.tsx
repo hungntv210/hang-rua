@@ -58,18 +58,21 @@ export function SquadTab({ career, lineup, players, byId, jerseyOf }: Props) {
           {w}
         </Notice>
       ))}
-      <p className="text-sm text-ink-soft">
-        <strong className="text-ink">{career.club?.name}</strong>
-        {lineup ? (
-          <>
-            {" "}· sơ đồ <strong className="text-ink">{lineup.formationName}</strong> · team sheet “{lineup.sheetName}”
-          </>
-        ) : null}
-        {captain ? <> · đội trưởng {captain.name}</> : null}
-        <span className="text-ink-mute"> — đội hình thật người chơi đã xếp, đọc thẳng từ save.</span>
-      </p>
+      <h2 className="font-display text-2xl font-extrabold text-ink">
+        {career.club?.name}
+        {lineup ? ` · ${lineup.formationName}` : ""}
+        <span className="ml-2 font-sans text-xs font-medium text-ink-soft">
+          {lineup ? `team sheet “${lineup.sheetName}”` : ""}
+          {captain ? ` · đội trưởng ${captain.name}` : ""}
+          {" · đội hình thật đọc thẳng từ save"}
+        </span>
+      </h2>
       <div className={`grid grid-cols-1 gap-6 ${lineup ? "lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" : ""}`}>
-        {lineup ? <Pitch lineup={lineup} players={players} jerseyOf={jerseyOf} maxWidth={620} /> : null}
+        {lineup ? (
+          <div className="lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:self-start">
+            <Pitch lineup={lineup} players={players} jerseyOf={jerseyOf} maxWidth={620} />
+          </div>
+        ) : null}
         <div className="space-y-2">
           <h3 className="font-display text-base font-extrabold text-ink">
             {lineup ? "Còn lại trong đội" : "Cả đội"} ({bench.length})

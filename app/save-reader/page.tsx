@@ -29,7 +29,7 @@ const VERSIONS = [
 /** Trang chọn phiên bản: tĩnh hoàn toàn, mỗi phiên bản có trình đọc riêng. */
 export default function SaveReaderChooserPage() {
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-10">
+    <main className="mx-auto w-full max-w-5xl px-4 pb-16 pt-10">
       <header className="max-w-3xl">
         <Sticker tone="salmon" tilt={-2}>
           Save Reader
@@ -58,6 +58,7 @@ export default function SaveReaderChooserPage() {
               title={v.name}
               href={v.href}
               size="lg"
+              headingLevel="h2"
               corner={v.isNew ? <Sticker>NEW!</Sticker> : undefined}
             >
               <span className="block">{v.note}</span>
@@ -66,6 +67,6 @@ export default function SaveReaderChooserPage() {
           </li>
         ))}
       </ul>
-    </div>
+    </main>
   );
 }

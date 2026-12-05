@@ -85,9 +85,9 @@ export function Bracket({ rounds }: { rounds: BracketRound[] }) {
           {/* Không dùng sticky ở đây: bracket bắt buộc phải cuộn ngang nên div
               cha luôn là scroll container, sticky dọc sẽ không bao giờ kích
               hoạt — chỉ tốn thêm một lớp stacking context vô ích. */}
-          <h3 className="rounded-full border-2 border-ink bg-sky px-4 py-2 font-display text-sm font-extrabold text-ink shadow-pop-sm">
+          <h2 className="rounded-full border-2 border-ink bg-sky px-4 py-2 font-display text-sm font-extrabold text-ink shadow-pop-sm">
             {round.name}
-          </h3>
+          </h2>
           <ul className="space-y-3">
             {round.ties.map((tie) => (
               <TieCard key={tie.key} tie={tie} />

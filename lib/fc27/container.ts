@@ -38,12 +38,21 @@ export function zstdFrameOffset(raw: Uint8Array): number {
   return at >= 16 ? at : -1;
 }
 
+export const MAX_UNPACKED_BYTES = 128 * 1024 * 1024;
+
 export function unpackSave(raw: Uint8Array): Uint8Array {
   const at = zstdFrameOffset(raw);
   if (at < 0) throw new Fc27FormatError();
   const declared = u32(raw, at - 16);
   const packed = u32(raw, at - 8);
-  if (declared === 0 || packed === 0) throw new Fc27FormatError();
+  if (
+    declared === 0 ||
+    declared > MAX_UNPACKED_BYTES ||
+    packed === 0 ||
+    at + packed > raw.length
+  ) {
+    throw new Fc27FormatError();
+  }
 
   let out: Uint8Array;
   try {

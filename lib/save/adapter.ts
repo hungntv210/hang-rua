@@ -140,8 +140,8 @@ function buildIssues(
   container: RawContainer,
   raw: RawScanResult,
   fieldCount: number,
-  coverage: number,
   unknownRegions: SaveUnknownRegion[],
+  includeTlv: boolean,
 ): SaveIssue[] {
   const issues: SaveIssue[] = [];
 
@@ -151,39 +151,35 @@ function buildIssues(
       message: `Không thấy magic ${FBCHUNKS_MAGIC} ở đầu file (đọc được "${container.magic}"). Vẫn quét bình thường, nhưng có thể đây không phải file save FC.`,
     });
   }
-  if (container.cmBnryOffset === null) {
-    issues.push({
-      level: "warn",
-      message: `Không tìm thấy tag ${CM_BNRY_TAG} trong file. Vùng dữ liệu Career Mode chưa được định vị, kết quả bên dưới là quét toàn file.`,
-    });
-  }
-  if (fieldCount === 0) {
-    issues.push({
-      level: "error",
-      message:
-        "Không nhận ra field nào. Hoặc file không dùng cấu trúc token mà parser nhận biết, hoặc toàn bộ đã bị nén.",
-    });
-  }
 
-  /*
-   * Trước đây ở đây có một ghi chú "độ phủ thấp là bình thường". Nó tồn tại để
-   * giải thích con số độ phủ 0,2% trên thẻ thống kê — mà thẻ đó đã bị gỡ cùng
-   * các tab chẩn đoán. Một lời giải thích cho con số không còn ai thấy chỉ là
-   * nhiễu, và nó còn trỏ người đọc tới "tab Chuỗi rời" cũng không còn nữa.
-   */
+  if (includeTlv) {
+    if (container.cmBnryOffset === null) {
+      issues.push({
+        level: "warn",
+        message: `Không tìm thấy tag ${CM_BNRY_TAG} trong file. Vùng dữ liệu Career Mode chưa được định vị, kết quả bên dưới là quét toàn file.`,
+      });
+    }
+    if (fieldCount === 0) {
+      issues.push({
+        level: "error",
+        message:
+          "Không nhận ra field nào. Hoặc file không dùng cấu trúc token mà parser nhận biết, hoặc toàn bộ đã bị nén.",
+      });
+    }
 
-  const highEntropy = unknownRegions.filter(
-    (region) => region.entropy >= HIGH_ENTROPY_THRESHOLD,
-  ).length;
-  if (highEntropy > 0) {
-    issues.push({
-      level: "info",
-      message: `${highEntropy.toLocaleString("vi-VN")} vùng có entropy ≥ ${HIGH_ENTROPY_THRESHOLD} bit/byte — gần như chắc chắn đã nén hoặc mã hoá, không phải TLV bỏ sót.`,
-    });
-  }
+    const highEntropy = unknownRegions.filter(
+      (region) => region.entropy >= HIGH_ENTROPY_THRESHOLD,
+    ).length;
+    if (highEntropy > 0) {
+      issues.push({
+        level: "info",
+        message: `${highEntropy.toLocaleString("vi-VN")} vùng có entropy ≥ ${HIGH_ENTROPY_THRESHOLD} bit/byte — gần như chắc chắn đã nén hoặc mã hoá, không phải TLV bỏ sót.`,
+      });
+    }
 
-  for (const limit of raw.limitsHit) {
-    issues.push({ level: "warn", message: limit });
+    for (const limit of raw.limitsHit) {
+      issues.push({ level: "warn", message: limit });
+    }
   }
 
   return issues;
@@ -195,12 +191,13 @@ export function buildSaveDocument(params: {
   raw: RawScanResult;
   fileName: string;
   parseMs: number;
+  includeTlv?: boolean;
 }): SaveDocument {
-  const { reader, container, raw, fileName, parseMs } = params;
+  const { reader, container, raw, fileName, parseMs, includeTlv = true } = params;
 
-  const fields = raw.fields.map(toSaveField);
-  const fieldStats = buildFieldStats(fields);
-  const unknownRegions = buildUnknownRegions(reader, raw);
+  const fields = includeTlv ? raw.fields.map(toSaveField) : [];
+  const fieldStats = includeTlv ? buildFieldStats(fields) : [];
+  const unknownRegions = includeTlv ? buildUnknownRegions(reader, raw) : [];
 
   const counters: SaveCounters = {
     fieldCount: fields.length,
@@ -238,8 +235,8 @@ export function buildSaveDocument(params: {
       container,
       raw,
       fields.length,
-      counters.coverage,
       unknownRegions,
+      includeTlv,
     ),
   };
 }

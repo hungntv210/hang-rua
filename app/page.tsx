@@ -20,7 +20,7 @@ const SLIDES: readonly HeroSlide[] = [
     id: "football",
     kicker: "Sáu giải lớn",
     title: "Lịch đá, bảng điểm, sơ đồ cúp — gom một chỗ",
-    body: "Ưu tiên Arsenal, nhưng giải nào cũng có. Dữ liệu tự làm mới mỗi giờ.",
+    body: "Sáu giải lớn châu Âu, lọc nhanh theo CLB. Dữ liệu tự làm mới mỗi giờ.",
     href: "/football",
     cta: "Xem lịch đấu",
     tone: "royal",
@@ -41,6 +41,7 @@ const SLIDES: readonly HeroSlide[] = [
 export default function HomePage() {
   return (
     <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-8 sm:pt-10">
+      <h1 className="sr-only">Hang Rùa — Lịch thi đấu bóng đá và Save Reader EA FC</h1>
       <HeroSlider slides={SLIDES} />
 
       {/* Tiêu đề lệch trái kèm nhãn dán — không căn giữa, không khẩu hiệu chung. */}

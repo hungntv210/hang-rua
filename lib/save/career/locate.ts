@@ -71,7 +71,7 @@ function isPlayerRecord(bytes: Uint8Array, recordStart: number): boolean {
   const day = readField(bytes, recordStart, CORE_FIELDS.birthDate);
   if (day === null) return false;
   const year = new Date(day * 86_400_000).getUTCFullYear();
-  return year >= 1960 && year <= 2020;
+  return year >= 1960 && year <= 2035;
 }
 
 /** Các vùng byte có entropy đủ cao để chứa bảng đóng gói bit. */

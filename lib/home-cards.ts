@@ -28,11 +28,11 @@ export const HOME_CARDS: readonly HomeCard[] = [
     isNew: true,
   },
   {
-    id: "arsenal",
-    title: "Lịch Arsenal",
-    blurb: "Pháo thủ đá ngày nào, gặp ai.",
+    id: "schedule",
+    title: "Lịch thi đấu",
+    blurb: "Sáu giải lớn, từng vòng đấu, lọc nhanh theo CLB.",
     href: "/football",
-    tone: "sky",
+    tone: "royal",
     size: "sm",
   },
   {
@@ -41,14 +41,6 @@ export const HOME_CARDS: readonly HomeCard[] = [
     blurb: "Sáu giải, ai đang leo, ai đang tụt.",
     href: "/football/standings",
     tone: "aqua",
-    size: "sm",
-  },
-  {
-    id: "league",
-    title: "Lịch theo giải",
-    blurb: "Từng vòng đấu, lọc theo câu lạc bộ.",
-    href: "/football/league/premier-league",
-    tone: "royal",
     size: "sm",
   },
   {

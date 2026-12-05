@@ -42,7 +42,6 @@ export default function LeagueFixturesPage({
         competitions={COMPETITIONS}
         basePath="/football/league"
         activeSlug={competition.slug}
-        leadingTab={{ href: "/football", label: "Arsenal", active: false }}
       />
       <LeagueFixturesView competition={competition} />
     </div>

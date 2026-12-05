@@ -32,10 +32,12 @@ export function YouthTab({ career, byId }: { career: Fc27Career; byId: Map<numbe
           {w}
         </Notice>
       ))}
-      <p className="text-sm text-ink-soft">
-        Học viện của <strong className="text-ink">{career.club?.name}</strong> ({youth.length} cầu thủ)
-        <span className="text-ink-mute"> — danh sách thật đọc từ save, chỉ gồm học viện CLB bạn quản lý.</span>
-      </p>
+      <h2 className="font-display text-2xl font-extrabold text-ink">
+        Học viện {career.club?.name} ({youth.length})
+        <span className="ml-2 font-sans text-xs font-medium text-ink-soft">
+          — danh sách thật đọc từ save
+        </span>
+      </h2>
       <Fc27Table players={youth} empty="Bảng học viện (career_youthplayers) trong file save này không có dòng nào. Thường gặp khi career vừa bắt đầu; nếu học viện của bạn đang có cầu thủ trong game, hãy báo lại kèm file save." />
       <TableNotes />
     </div>

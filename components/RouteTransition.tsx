@@ -19,7 +19,7 @@ export function RouteTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   return (
-    <div key={pathname} className="animate-pop-in">
+    <div key={pathname} className="animate-pop-in motion-reduce:animate-none">
       {children}
     </div>
   );

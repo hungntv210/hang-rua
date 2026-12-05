@@ -71,8 +71,7 @@ export function SquadHub({ lineup, players, jerseyOf, wageOf, clubName }: Props)
       lineup.benchIds
         .filter((id) => !starterIds.has(id))
         .map((id) => byId.get(id))
-        .filter((p): p is SavePlayer => !!p)
-        .sort((a, b) => (b.overall ?? 0) - (a.overall ?? 0)),
+        .filter((p): p is SavePlayer => !!p),
     [lineup, byId, starterIds],
   );
 
@@ -82,15 +81,15 @@ export function SquadHub({ lineup, players, jerseyOf, wageOf, clubName }: Props)
         <h2 className="font-display text-3xl font-extrabold text-ink">
           {clubName ? `${clubName} · ${lineup.formationName}` : lineup.formationName}
         </h2>
-        <span className="tabular-nums text-[10px] uppercase tracking-[0.18em] text-ink-mute">
+        <span className="text-xs tabular-nums text-ink-mute">
           {squad.length} cầu thủ đọc từ save ·{" "}
           {lineup.source === "export" ? (
-            <span className="text-win">
+            <span className="font-semibold text-win">
               đội hình thật{lineup.sheetName ? ` · ${lineup.sheetName}` : ""}
             </span>
           ) : lineup.formationIsReal ? (
             <>
-              <span className="text-win">sơ đồ thật</span>
+              <span className="font-semibold text-win">sơ đồ thật</span>
               {" · xếp người là gợi ý"}
             </>
           ) : (
@@ -109,15 +108,13 @@ export function SquadHub({ lineup, players, jerseyOf, wageOf, clubName }: Props)
               <h3 className="font-display text-base font-extrabold text-ink">
                 Còn lại trong đội
               </h3>
-              <span className="tabular-nums text-[10px] uppercase tracking-[0.14em] text-ink-mute">
-                Rest of squad · {bench.length}
+              <span className="text-xs tabular-nums text-ink-mute">
+                Dự bị & dự phòng · {bench.length}
               </span>
             </div>
 
             {bench.length === 0 ? (
-              /* Ô trống có LỜI GIẢI THÍCH, không phải một khung rỗng.
-                 Khung rỗng trong ảnh mẫu không nói được vì sao nó rỗng, và người
-                 xem sẽ đọc nó thành lỗi của trang. */
+              /* Ô trống có LỜI GIẢI THÍCH, không phải một khung rỗng. */
               <p className="rounded-md border-2 border-dashed border-ink/40 px-3 py-5 text-center text-xs leading-relaxed text-ink-mute">
                 Đội chỉ có đúng 11 cầu thủ trong save, không còn ai ngoài đội hình.
               </p>
@@ -148,43 +145,36 @@ export function SquadHub({ lineup, players, jerseyOf, wageOf, clubName }: Props)
             starterIds={starterIds}
             jerseyOf={jerseyOf}
             wageOf={wageOf}
+            isRealLineup={lineup.source === "export"}
           />
 
-          <p className="text-xs leading-relaxed text-ink-soft">
-            <strong>Danh sách đội, tuổi, vị trí sở trường và hạn hợp đồng đọc thẳng
-            từ file save của bạn</strong> — đổi save thì chúng đổi theo.{" "}
-            {lineup.source === "export" ? (
-              <>
-                <strong>11 suất đá chính là đội hình thật bạn đã xếp</strong>, đọc từ
-                bản export career và đã đối chiếu khớp với file save. Số áo và lương
-                cũng từ đó.{" "}
-              </>
-            ) : lineup.formationIsReal ? (
-              <>
-                <strong>Sơ đồ {lineup.formationName} là sơ đồ thật bạn đang dùng</strong>,
-                đọc thẳng từ team sheet trong file save — đổi sơ đồ trong game rồi tải
-                save mới lên thì hình vẽ đổi theo.{" "}
-                <strong>Nhưng ai đá ô nào thì vẫn là gợi ý:</strong> save không lưu
-                điều đó, nên trang tự xếp người vào các ô theo vị trí sở trường và chỉ
-                số.{" "}
-              </>
-            ) : (
-              <>
-                <strong>Riêng 11 suất đá chính thì không:</strong> save không lưu được
-                ai đá ô nào, nên trang tự xếp từ vị trí sở trường và chỉ số, rồi chọn
-                sơ đồ mà đội này xếp được mạnh nhất. Đó là một gợi ý, không phải đội
-                hình bạn đã xếp trong game.{" "}
-              </>
-            )}
-            Vòng cam quanh ảnh đại diện nghĩa là người đó đang đá lệch tuyến, vòng đỏ
-            là trái vị trí hẳn.{" "}
-            <strong>Cột &ldquo;Giá trị&rdquo; cũng là ước tính</strong> — game
-            không lưu giá trị chuyển nhượng ở bất kỳ đâu, nên con số này tính từ
-            CS, TN và tuổi: đúng bậc độ lớn và đúng thứ tự giữa các cầu thủ, không
-            đúng tới từng triệu. <strong>CS cũng là số tính</strong>, sai số ±1. Di
-            chuột — hoặc chạm trên điện thoại — vào một vị trí trên sân để xem ai
-            khác đá được vị trí đó.
-          </p>
+          <div className="rounded-xl border-2 border-ink/20 bg-sky-100/50 p-3 text-xs leading-relaxed text-ink-soft">
+            <p>
+              <strong className="text-ink">Dữ liệu đọc thẳng từ save:</strong> danh sách đội, tuổi, vị trí sở trường và hạn hợp đồng.{" "}
+              <strong className="text-ink">Giá trị & CS:</strong> ước tính (±1 ở CS); chạm hoặc đưa chuột vào từng ô trên sân để xem người thay thế.
+            </p>
+            <details className="mt-1.5">
+              <summary className="focus-ring cursor-pointer rounded font-semibold text-ink hover:text-royal">
+                Chi tiết nguồn dữ liệu & cách xếp đội hình
+              </summary>
+              <p className="mt-1.5">
+                {lineup.source === "export" ? (
+                  <>
+                    11 suất đá chính là đội hình thật đọc từ bản export career khớp với save; số áo và lương cũng lấy từ đó.{" "}
+                  </>
+                ) : lineup.formationIsReal ? (
+                  <>
+                    Sơ đồ {lineup.formationName} đọc thẳng từ team sheet trong save; riêng 11 vị trí xuất phát vẫn là gợi ý theo sở trường và chỉ số.{" "}
+                  </>
+                ) : (
+                  <>
+                    Save không lưu vị trí từng người trong 11 suất đá chính, nên trang tự gợi ý sơ đồ mạnh nhất theo vị trí sở trường và chỉ số.{" "}
+                  </>
+                )}
+                Vòng cam quanh avatar là đá lệch tuyến, vòng đỏ là trái vị trí hẳn. Giá trị chuyển nhượng được ước tính theo CS, TN và tuổi.
+              </p>
+            </details>
+          </div>
         </div>
       </div>
     </div>

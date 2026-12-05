@@ -22,7 +22,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     label: "Lịch đấu",
     href: "/football",
     tone: "royal",
-    // "/football" là trang lịch Arsenal và cũng là gốc của module: phải khớp
+    // "/football" là trang lịch mặc định và cũng là gốc của module: phải khớp
     // chính xác, nếu không nó sáng cả khi đang ở /football/standings.
     match: { exact: ["/football"], prefix: ["/football/league"] },
   },

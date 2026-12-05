@@ -23,7 +23,7 @@ export function Sticker({
 }) {
   return (
     <span
-      className={`inline-block rounded-md border-2 border-ink px-2 py-0.5 font-display text-xs font-extrabold uppercase tracking-wide shadow-pop-sm ${TILT_CLASS[tilt]} ${TONE_CLASS[tone]}`}
+      className={`inline-block rounded-md border-2 border-ink px-2 py-0.5 font-display text-xs font-extrabold shadow-pop-sm ${TILT_CLASS[tilt]} ${TONE_CLASS[tone]}`}
     >
       {children}
     </span>
