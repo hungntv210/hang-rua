@@ -26,9 +26,13 @@ const BLOCK_BASE =
   "relative flex h-14 items-center justify-center gap-2 px-3 text-center font-display text-base font-extrabold leading-tight outline-offset-[-6px] focus-visible:outline focus-visible:outline-4 transition-shadow duration-150 hover:shadow-[inset_0_-4px_0_#0A1428]";
 const BLOCK_ACTIVE = "shadow-[inset_0_-8px_0_#0A1428]";
 
-function LogoMark() {
+function LogoMark({ onDark = false }: { onDark?: boolean }) {
   return (
-    <span className="inline-block h-8 w-8 shrink-0 overflow-hidden rounded-full border-2 border-ink bg-sky">
+    <span
+      className={`inline-block h-8 w-8 shrink-0 overflow-hidden rounded-full border-2 bg-sky ${
+        onDark ? "border-ice" : "border-ink"
+      }`}
+    >
       <Image src="/brand/logo.webp" alt="" width={64} height={64} priority className="h-full w-full object-cover" />
     </span>
   );
@@ -83,7 +87,7 @@ export function SiteMenu() {
                   aria-current={active ? "page" : undefined}
                   className={`${BLOCK_BASE} ${TONE_CLASS[item.tone]} ${active ? BLOCK_ACTIVE : ""}`}
                 >
-                  {item.id === "home" ? <LogoMark /> : null}
+                  {item.id === "home" ? <LogoMark onDark /> : null}
                   {item.label}
                 </Link>
               </li>
